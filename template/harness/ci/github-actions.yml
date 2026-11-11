@@ -1,8 +1,14 @@
 # Delivery gates for GitHub Actions.
 #
 # Protect main with a ruleset that requires this check and a pull request
-# review. A CODEOWNERS entry for AGENTS.md, CLAUDE.md, harness/, .claude/,
-# .codex/, .agents/ and .github/ routes harness changes to you.
+# agent:claude
+# review. A CODEOWNERS entry for CLAUDE.md, harness/, .claude/ and .github/
+# routes harness changes to you.
+# /agent
+# agent:codex
+# review. A CODEOWNERS entry for AGENTS.md, harness/, .codex/, .agents/ and
+# .github/ routes harness changes to you.
+# /agent
 
 name: Delivery gates
 

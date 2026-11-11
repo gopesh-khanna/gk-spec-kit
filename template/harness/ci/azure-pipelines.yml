@@ -2,8 +2,14 @@
 #
 # Azure Repos ignores the 'pr' trigger below: add this pipeline as a build
 # validation policy on the main branch instead. Also add a branch policy that
-# requires your approval for changes to AGENTS.md, CLAUDE.md, harness/, .claude/,
-# .codex/, .agents/ and this file, and at least one reviewer other than the author.
+# agent:claude
+# requires your approval for changes to CLAUDE.md, harness/, .claude/ and this
+# file, and at least one reviewer other than the author.
+# /agent
+# agent:codex
+# requires your approval for changes to AGENTS.md, harness/, .codex/, .agents/
+# and this file, and at least one reviewer other than the author.
+# /agent
 
 trigger: none
 pr:

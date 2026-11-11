@@ -9,7 +9,7 @@ This repository is built with AI coding agents under a delivery harness. People 
 | `__rules_file__` | Agent rules |
 | `harness/rules/` | Rules scoped to file types, loaded for the files being changed |
 | `harness/agents/`, `harness/skills/` | Canonical subagent and skill definitions |
-| `.claude/`, `.codex/`, `.agents/` | Agent-tool configuration and generated copies of agents and skills |
+| __agent_dirs__ | Agent-tool configuration and generated copies of agents and skills |
 | `harness/hooks/` | Guard and session event-log hooks |
 | `harness/gates.toml`, `harness/scripts/` | Deterministic gates and the scripts that run them |
 | `harness/templates/` | Spec, plan, ADR and review record templates |
@@ -121,13 +121,19 @@ A profile adds rules, gates, pre-commit hooks, tool configuration and dependency
 
 CI is where the gates cannot be skipped. The repository needs a pipeline that runs `python3 harness/scripts/run_gates.py --since <target branch> --strict` as a required check before merge. `harness/ci/` holds templates for Azure Pipelines and GitHub Actions. Build and deployment design is a separate decision, recorded in an ADR. The agent drafts pipeline changes as a diff for a person to apply, because pipeline files are protected. The harness lint fails if a pipeline exists without the strict gate step, and warns while there is none.
 
-Protect the main branch: require the gate check and a pull request review, and route changes to `__rules_file__`, `harness/`, `.claude/`, `.codex/`, `.agents/` and pipeline files to a maintainer (Azure DevOps required reviewers by path, or a GitHub CODEOWNERS file).
+Protect the main branch: require the gate check and a pull request review, and route changes to `__rules_file__`, `harness/`, __agent_dirs__ and pipeline files to a maintainer (Azure DevOps required reviewers by path, or a GitHub CODEOWNERS file).
 
 ## Hooks and session log
 
 | Hook | Behaviour |
 | --- | --- |
-| Guard (`harness/hooks/guard.py`, before file edits and shell commands) | Blocks edits to protected files, existing evidence and approval status; `--no-verify`; `add.py`; Claude Code subagent writes outside their access. Claude Code asks before dependency commands; Codex prompts through `.codex/rules/` |
+<!-- agent:claude -->
+| Guard (`harness/hooks/guard.py`, before file edits and shell commands) | Blocks edits to protected files, existing evidence and approval status; `--no-verify`; `add.py`; subagent writes outside their access. Asks the human before dependency commands |
+<!-- /agent -->
+<!-- agent:codex -->
+| Guard (`harness/hooks/guard.py`, before file edits and shell commands) | Blocks edits to protected files, existing evidence and approval status; `--no-verify`; `add.py` |
+| Execution policy (`.codex/rules/harness.rules`) | Prompts the human before dependency and database commands; forbids force-push and `add.py` |
+<!-- /agent -->
 | Event log (`harness/hooks/event_log.py`) | Records session start, guard decisions, approval requests, gate runs, commits, database commands, and protected-file drift at the end of each turn |
 
 Each session writes `evidence/sessions/<date>_<session>.jsonl`, committed with the work. Records hold metadata only: event type, tool, file path, rule ID and outcome, never command text, tool output or file content. Review `guard_deny`, `guard_ask`, `approval_requested` and `protected_drift` events in each pull request.
@@ -153,15 +159,27 @@ In brownfield mode (`mode` in `harness/project.toml`), file-level gates check on
 3. Run `python3 harness/scripts/lint_harness.py` and, with the Python profile, `pytest harness/tests`.
 4. Merge through a pull request reviewed by a maintainer.
 
-Hook commands call `python3`. Where Python is installed as `python` or `py -3`, change the command in `.claude/settings.json` and `.codex/hooks.json`.
+<!-- agent:claude -->
+Hook commands call `python3`. Where Python is installed as `python` or `py -3`, change the command in `.claude/settings.json`.
+<!-- /agent -->
+<!-- agent:codex -->
+Hook commands call `python3`. Where Python is installed as `python` or `py -3`, change the command in `.codex/hooks.json`.
+<!-- /agent -->
 
 ## Limits of the controls
 
 | Control | Limit |
 | --- | --- |
-| Guard hook | Codex hooks do not reliably see `apply_patch` edits; shell commands are checked on a best-effort basis |
+<!-- agent:claude -->
+| Guard hook | Shell commands are checked on a best-effort basis |
+<!-- /agent -->
+<!-- agent:codex -->
+| Guard hook | Hooks do not reliably see `apply_patch` edits; shell commands are checked on a best-effort basis |
+<!-- /agent -->
 | Turn-end drift check | Records changes; does not block. Changes a person makes during a session are recorded too |
-| Codex execution policy | Matches command prefixes only |
+<!-- agent:codex -->
+| Execution policy | Matches command prefixes only |
+<!-- /agent -->
 | Local gates and pre-commit | Can be skipped locally; CI is authoritative |
 
 An agent with write access can defeat any check inside its own workspace. The controls make deviation visible and slow; the pull request review and branch protection are the final control.

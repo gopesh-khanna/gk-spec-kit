@@ -30,18 +30,25 @@ AGENT_TOOLS = ("claude", "codex")
 # Template paths installed only for the matching agent tool. (.agents/ for Codex
 # is generated inside the project by sync_adapters.py, so it is not listed.)
 AGENT_PATHS = {"claude": (".claude/",), "codex": (".codex/",)}
+# Each tool's configuration folders, as named in the installed docs.
+AGENT_DIRS = {"claude": "`.claude/`", "codex": "`.codex/`, `.agents/`"}
 # The file each tool reads its rules from. Claude Code reads CLAUDE.md and Codex
 # reads AGENTS.md; both are rendered from the one source, template/AGENTS.md, so
 # the rules are written once. Keep in step with RULES_FILES in _common.py.
 RULES_FILES = {"claude": "CLAUDE.md", "codex": "AGENTS.md"}
 RULES_SOURCE = "AGENTS.md"
-# Markdown blocks kept only for one agent tool:
-#   <!-- agent:claude -->
-#   text for Claude Code installs
-#   <!-- /agent -->
-# Blocks sit on their own lines, and the marker lines are removed with them, so
-# the installed file reads as if it were written for that tool alone.
-AGENT_BLOCK_RE = re.compile(r"^<!-- agent:(\w+) -->\n(.*?)^<!-- /agent -->\n", re.M | re.S)
+# Blocks kept only for one agent tool, in markdown or in '#' comment files
+# (TOML, YAML, Codex rules):
+#   <!-- agent:claude -->              # agent:codex
+#   text for Claude Code installs      lines for Codex installs
+#   <!-- /agent -->                    # /agent
+# Markers sit on their own lines (indentation allowed) and are removed with the
+# block, so the installed file reads as if it were written for that tool alone.
+# Blocks cannot nest; none of the template needs that.
+AGENT_BLOCK_RE = re.compile(
+    r"^[ \t]*(?:<!-- agent:(\w+) -->|# agent:(\w+))[ \t]*\n(.*?)^[ \t]*(?:<!-- /agent -->|# /agent)[ \t]*\n",
+    re.M | re.S,
+)
 # Files that may already exist in a new repository without making it brownfield.
 NEW_REPO_FILES = {
     ".git",
@@ -82,15 +89,14 @@ def destination_of(rel: str, agent: str) -> str:
 
 def select_agent_blocks(text: str, agent: str) -> str:
     """Keep the agent blocks for this tool (without their markers) and drop the rest."""
-    return AGENT_BLOCK_RE.sub(lambda m: m.group(2) if m.group(1) == agent else "", text)
+    return AGENT_BLOCK_RE.sub(lambda m: m.group(3) if agent in (m.group(1), m.group(2)) else "", text)
 
 
 def render(content: bytes, rel: str, values: dict[str, str], agent: str) -> bytes:
     if Path(rel).suffix not in TEXT_SUFFIXES:
         return content
     text = content.decode("utf-8")
-    if rel.endswith(".md"):
-        text = select_agent_blocks(text, agent)
+    text = select_agent_blocks(text, agent)
     for key, value in values.items():
         text = text.replace(key, value)
     return text.encode("utf-8")
@@ -152,6 +158,7 @@ def init(args: argparse.Namespace) -> int:
         "__harness_version__": HARNESS_VERSION,
         "__agent__": agent,
         "__rules_file__": rules_file,
+        "__agent_dirs__": AGENT_DIRS[agent],
         "__mode__": "brownfield" if args.brownfield else "greenfield",
         "__python__": args.python_cmd,
         "__date__": date.today().isoformat(),

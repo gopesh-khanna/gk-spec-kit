@@ -17,9 +17,15 @@ import pytest
 KIT = Path(__file__).resolve().parents[1]
 # Words that must never appear in an installed project: the kit's name and placeholders.
 FORBIDDEN = re.compile(
-    r"GK Spec Kit|gksk|__(project_name|harness_version|agents?|rules_file|mode|python|date|profiles|kit_version)__|<!-- /?agent",
+    r"GK Spec Kit|gksk|__(project_name|harness_version|agents?|agent_dirs|rules_file|mode|python|date|profiles|kit_version)__|<!-- /?agent|# agent:\w|# /agent\b",
     re.I,
 )
+# Mentions of the agent tool that is not installed.
+OTHER_TOOL = {
+    "claude": re.compile(r"codex|\.agents/|AGENTS\.md", re.I),
+    "codex": re.compile(r"claude|CLAUDE\.md", re.I),
+}
+PROTECTED_GLOB = re.compile(r'^\s*"[^"]+",\s*(#.*)?$')
 
 
 def init(
@@ -98,6 +104,21 @@ def test_greenfield_install_is_complete_and_neutral(
         if FORBIDDEN.search(p.read_text(errors="ignore"))
     ]
     assert not offenders, offenders
+
+    # The installed docs and configuration are written for this tool alone.
+    # Exempt: Python code (the hooks and scripts serve both tools by design) and
+    # the protected-path globs in project.toml, which list every tool's files on
+    # purpose so an agent cannot add the other tool's configuration.
+    other_tool = OTHER_TOOL[agent]
+    mentions = [
+        f"{p.relative_to(project)}: {line.strip()}"
+        for p in text_files(project)
+        if p.suffix != ".py"
+        for line in p.read_text(errors="ignore").splitlines()
+        if other_tool.search(line)
+        and not (p.name == "project.toml" and PROTECTED_GLOB.match(line))
+    ]
+    assert not mentions, "\n".join(mentions)
 
 
 def test_installed_harness_has_no_personal_references(tmp_path: Path) -> None:

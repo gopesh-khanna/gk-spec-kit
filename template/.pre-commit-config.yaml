@@ -19,5 +19,10 @@ repos:
         name: harness lint
         entry: python3 harness/scripts/lint_harness.py
         language: system
-        files: ^(AGENTS\.md|CLAUDE\.md|docs/|harness/|\.claude/|\.codex/|\.agents/)
+        # agent:claude
+        files: ^(CLAUDE\.md|docs/|harness/|\.claude/)
+        # /agent
+        # agent:codex
+        files: ^(AGENTS\.md|docs/|harness/|\.codex/|\.agents/)
+        # /agent
         pass_filenames: false

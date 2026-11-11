@@ -4,8 +4,8 @@
 [project]
 name = "__project_name__"
 harness_version = "__harness_version__"
-# The agent tool this repository is set up for: "claude" (rules in CLAUDE.md)
-# or "codex" (rules in AGENTS.md). Set at install; one tool per repository.
+# The agent tool this repository is set up for, which decides the rules file
+# (__rules_file__). Set at install; one tool per repository.
 agent = "__agent__"
 # Stack profiles added with harness/scripts/add.py (R-CORE-015).
 profiles = []
@@ -45,7 +45,12 @@ approvals = ["specs/*/spec.md", "specs/*/plan.md", "docs/adr/*.md"]
 
 [hard_stops]
 # Shell commands that need the human's approval first (R-CORE-007).
-# Claude Code asks through the guard hook; Codex prompts through .codex/rules.
+# agent:claude
+# The guard hook asks the human before these run.
+# /agent
+# agent:codex
+# The execution policy in .codex/rules prompts the human before these run.
+# /agent
 dependency_commands = [
     "uv add", "uv remove", "uv pip install",
     "pip install", "pip uninstall", "pip3 install",
