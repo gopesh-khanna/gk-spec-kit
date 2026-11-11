@@ -24,7 +24,7 @@ This repository is built with AI coding agents. Without a governance layer, agen
 
 ## Decision
 
-Govern delivery with the harness in `harness/`, with `AGENTS.md` as the single source of agent rules.
+Govern delivery with the harness in `harness/`, with `__rules_file__` as the single source of agent rules.
 
 ## Rationale
 

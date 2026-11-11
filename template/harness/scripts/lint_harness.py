@@ -8,11 +8,13 @@ Errors fail the check:
   - a missing template, or an invalid gates.toml
   - a rule whose source cites a section missing from harness/README.md
   - a CI pipeline that does not run the gates in strict mode (R-CORE-014)
-  - agent-tool copies (.claude, .codex, .agents) or the AGENTS.md rules table out of
-    sync with their sources in harness/ (fix with sync_adapters.py)
+  - an agent tool in harness/project.toml other than claude or codex, or a
+    missing rules file (CLAUDE.md for claude, AGENTS.md for codex)
+  - agent-tool copies of agents and skills, or the scoped-rules table in the
+    rules file, out of sync with their sources in harness/ (fix with sync_adapters.py)
 
 Warnings are reported but do not fail:
-  - AGENTS.md longer than the 200-line target
+  - a rules file longer than the 200-line target
   - rules whose source is still TBC
   - no CI pipeline yet (R-CORE-014)
   - correction tags with three or more unpromoted entries, and unpromoted severe entries
@@ -29,7 +31,7 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-from _common import correction_entries, meta_str, parse_front_matter, repo_root
+from _common import RULES_FILES, correction_entries, load_project, meta_str, parse_front_matter, repo_root
 from sync_adapters import check as check_sync
 
 RULE_DEF_RE = re.compile(r"^- \*\*(R-[A-Z]+-\d{3})\*\*(.*)$", re.M)
@@ -39,7 +41,7 @@ CORRECTION_RE = re.compile(
     r"^### (C-\d+) · [^·]+ · [^·]+ · tag: ([a-z0-9-]+) · severity: (\w+)\n(.*?)(?=^### |\Z)", re.M | re.S
 )
 
-AGENTS_LINE_TARGET = 200
+RULES_LINE_TARGET = 200
 REQUIRED_TEMPLATES = ("spec.md", "plan.md", "adr.md", "review-record.md")
 AGENT_ACCESS = {"read-only", "write-tests-only"}
 VALID_TIERS = {"T0", "T1", "T2"}
@@ -74,7 +76,7 @@ PIPELINE_GLOBS = (
 
 def harness_docs(root: Path) -> list[Path]:
     """Markdown files that make up the active harness and its decision record."""
-    docs = [root / "AGENTS.md", root / "CLAUDE.md"]
+    docs = [root / load_project(root).rules_file]
     docs += sorted((root / "harness").rglob("*.md"))
     docs += sorted((root / "docs" / "adr").glob("*.md")) if (root / "docs" / "adr").is_dir() else []
     return [doc for doc in docs if doc.is_file() and not (INACTIVE_DIRS & set(doc.relative_to(root).parts[1:2]))]
@@ -88,7 +90,7 @@ def source_sections(root: Path) -> set[str]:
 
 def check_rules(root: Path, report: Report) -> set[str]:
     """Validate rule definitions; return the set of defined rule IDs."""
-    rule_files = [root / "AGENTS.md", *sorted((root / "harness" / "rules").glob("*.md"))]
+    rule_files = [root / load_project(root).rules_file, *sorted((root / "harness" / "rules").glob("*.md"))]
     seen: Counter[str] = Counter()
     sections = source_sections(root)
     for path in rule_files:
@@ -213,15 +215,18 @@ def check_templates_and_gates(root: Path, report: Report) -> None:
             report.error(f"gates.toml: gate.{gate_id} 'commands' must be a list of argument lists")
 
 
-def check_agents_length(root: Path, report: Report) -> None:
-    path = root / "AGENTS.md"
+def check_rules_file(root: Path, report: Report) -> None:
+    project = load_project(root)
+    if project.agent not in RULES_FILES:
+        report.error(f"harness/project.toml: agent must be one of {', '.join(sorted(RULES_FILES))}")
+    path = root / project.rules_file
     if not path.is_file():
-        report.error("AGENTS.md is missing")
+        report.error(f"{project.rules_file} is missing")
         return
     lines = len(path.read_text(encoding="utf-8").splitlines())
-    if lines > AGENTS_LINE_TARGET:
+    if lines > RULES_LINE_TARGET:
         report.warn(
-            f"AGENTS.md has {lines} lines; target is under {AGENTS_LINE_TARGET}. "
+            f"{project.rules_file} has {lines} lines; target is under {RULES_LINE_TARGET}. "
             "Move detail into scoped rules or skills."
         )
 
@@ -268,7 +273,7 @@ def check_ci(root: Path, report: Report) -> None:
 def main() -> int:
     root = repo_root()
     report = Report()
-    check_agents_length(root, report)
+    check_rules_file(root, report)
     defined = check_rules(root, report)
     check_references(root, defined, report)
     check_links(root, report)

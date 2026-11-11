@@ -14,7 +14,7 @@ description: Records a correction the human made to agent output in the knowledg
    Use an existing tag from `harness/corrections.md` where one fits, so recurrences are counted together. Mark `--severe` for data exposure, a wrong financial figure or a broken control.
 2. **Check for a pattern:** `uv run python harness/scripts/lint_harness.py`. Its warnings list tags with three or more unpromoted entries and any unpromoted severe entry.
 3. **When a pattern is reported**, draft a rule for the human. The proposal includes:
-   - the file it belongs in (`AGENTS.md` or a file in `harness/rules/`)
+   - the file it belongs in (`__rules_file__` or a file in `harness/rules/`)
    - a new rule ID, its MUST or SHOULD wording, owner and source
    - the correction entries it comes from
    - whether a script could check it, in which case propose the gate as well

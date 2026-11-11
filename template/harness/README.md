@@ -1,12 +1,12 @@
 # Delivery harness
 
-This repository is built with AI coding agents under a delivery harness. People decide what is built and approve it; agents do the work inside rules, hooks and gates; every change leaves evidence. Agent rules are in [AGENTS.md](../AGENTS.md). This file sets out the policies those rules cite and how people work with the harness. Each rule's source points to a section here.
+This repository is built with AI coding agents under a delivery harness. People decide what is built and approve it; agents do the work inside rules, hooks and gates; every change leaves evidence. Agent rules are in [__rules_file__](../__rules_file__). This file sets out the policies those rules cite and how people work with the harness. Each rule's source points to a section here.
 
 ## Contents
 
 | Path | Purpose |
 | --- | --- |
-| `AGENTS.md` | Agent rules, read by Codex directly and by Claude Code through `CLAUDE.md` |
+| `__rules_file__` | Agent rules |
 | `harness/rules/` | Rules scoped to file types, loaded for the files being changed |
 | `harness/agents/`, `harness/skills/` | Canonical subagent and skill definitions |
 | `.claude/`, `.codex/`, `.agents/` | Agent-tool configuration and generated copies of agents and skills |
@@ -38,7 +38,7 @@ A person approves a spec, plan or ADR by setting its `status` (and `approved_by`
 
 ## Risk tiers
 
-The tier triggers are listed in `AGENTS.md`. The tier sets the controls:
+The tier triggers are listed in `__rules_file__`. The tier sets the controls:
 
 | Control | T0 | T1 | T2 |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ The tier triggers are listed in `AGENTS.md`. The tier sets the controls:
 | Layer | Artefacts | Approved by | Agent access |
 | --- | --- | --- | --- |
 | L0 Governing | Product requirements, architecture, standards, accepted ADRs | People | Read only |
-| L1 Harness | `AGENTS.md`, rules, agents, skills, hooks, gates | People, by pull request | Read only |
+| L1 Harness | `__rules_file__`, rules, agents, skills, hooks, gates | People, by pull request | Read only |
 | L2 Specification | `specs/<id>/spec.md` | People (G1) | Drafts; read only once approved |
 | L3 Plan | `specs/<id>/plan.md` | People at T2 (G2) | Read and write |
 | L4 Evidence | Gate results, review records, session logs | Not approved; kept | Append only |
@@ -92,7 +92,7 @@ Agents work against the local development environment and approved test or maske
 
 ## Rule-writing conventions
 
-Rules use RFC 2119 keywords and have an ID, an owner and a source. A rule is stated once and referenced by ID elsewhere. Rules are scoped by file pattern so the agent loads only what applies. When a requirement is ambiguous, the agent asks instead of assuming. `AGENTS.md` stays under 200 lines; detail belongs in scoped rules and skills.
+Rules use RFC 2119 keywords and have an ID, an owner and a source. A rule is stated once and referenced by ID elsewhere. Rules are scoped by file pattern so the agent loads only what applies. When a requirement is ambiguous, the agent asks instead of assuming. `__rules_file__` stays under 200 lines; detail belongs in scoped rules and skills.
 
 ## Secure coding defaults
 
@@ -121,7 +121,7 @@ A profile adds rules, gates, pre-commit hooks, tool configuration and dependency
 
 CI is where the gates cannot be skipped. The repository needs a pipeline that runs `python3 harness/scripts/run_gates.py --since <target branch> --strict` as a required check before merge. `harness/ci/` holds templates for Azure Pipelines and GitHub Actions. Build and deployment design is a separate decision, recorded in an ADR. The agent drafts pipeline changes as a diff for a person to apply, because pipeline files are protected. The harness lint fails if a pipeline exists without the strict gate step, and warns while there is none.
 
-Protect the main branch: require the gate check and a pull request review, and route changes to `AGENTS.md`, `CLAUDE.md`, `harness/`, `.claude/`, `.codex/`, `.agents/` and pipeline files to a maintainer (Azure DevOps required reviewers by path, or a GitHub CODEOWNERS file).
+Protect the main branch: require the gate check and a pull request review, and route changes to `__rules_file__`, `harness/`, `.claude/`, `.codex/`, `.agents/` and pipeline files to a maintainer (Azure DevOps required reviewers by path, or a GitHub CODEOWNERS file).
 
 ## Hooks and session log
 
@@ -148,8 +148,8 @@ In brownfield mode (`mode` in `harness/project.toml`), file-level gates check on
 
 ## Changing the harness
 
-1. Edit the canonical files: `AGENTS.md`, `harness/rules/`, `harness/agents/`, `harness/skills/`, `harness/gates.toml`.
-2. Run `python3 harness/scripts/sync_adapters.py` to regenerate the agent-tool copies and the rules table in `AGENTS.md`.
+1. Edit the canonical files: `__rules_file__`, `harness/rules/`, `harness/agents/`, `harness/skills/`, `harness/gates.toml`.
+2. Run `python3 harness/scripts/sync_adapters.py` to regenerate the agent-tool copies and the rules table in `__rules_file__`.
 3. Run `python3 harness/scripts/lint_harness.py` and, with the Python profile, `pytest harness/tests`.
 4. Merge through a pull request reviewed by a maintainer.
 

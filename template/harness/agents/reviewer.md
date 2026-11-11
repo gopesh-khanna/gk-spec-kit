@@ -16,7 +16,7 @@ The builder gives you:
 - the tier
 - accepted ADRs the plan references
 
-You read `AGENTS.md` and every rule file whose `applies_to` matches a changed file. At T2, when the change touches data, apply `harness/rules/data-handling.md` line by line as a checklist.
+You read `__rules_file__` and every rule file whose `applies_to` matches a changed file. At T2, when the change touches data, apply `harness/rules/data-handling.md` line by line as a checklist.
 
 ## What to check
 

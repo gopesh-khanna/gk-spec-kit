@@ -4,8 +4,9 @@
 [project]
 name = "__project_name__"
 harness_version = "__harness_version__"
-# Agent tools this repository is set up for: "claude", "codex".
-agents = __agents__
+# The agent tool this repository is set up for: "claude" (rules in CLAUDE.md)
+# or "codex" (rules in AGENTS.md). Set at install; one tool per repository.
+agent = "__agent__"
 # Stack profiles added with harness/scripts/add.py (R-CORE-015).
 profiles = []
 # "greenfield": gates check the whole codebase.
@@ -17,6 +18,9 @@ test_dirs = ["tests"]
 
 [protected]
 # Files the agent must not edit (R-CORE-006). Glob patterns relative to the root.
+# Both rules files and every agent tool's folder are listed, including those of
+# the tool not installed, so an agent cannot add the other tool's configuration
+# to change what it is allowed to do.
 paths = [
     "AGENTS.md",
     "CLAUDE.md",

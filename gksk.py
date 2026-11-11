@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """GK Spec Kit installer: add the delivery harness to a repository.
 
-    python3 gksk.py init <target>                 new project (empty folder or new repository)
-    python3 gksk.py init <target> --brownfield    existing codebase; nothing is overwritten
-    python3 gksk.py init <target> --agents codex  install for one agent tool only
+    python3 gksk.py init <target> --agent claude               new project, Claude Code
+    python3 gksk.py init <target> --agent codex                new project, Codex CLI
+    python3 gksk.py init <target> --agent claude --brownfield  existing codebase; nothing is overwritten
 
-The harness is stack-neutral. Stack profiles and CI are added later, inside the
+Each project is set up for exactly one agent tool. The harness is stack-neutral. Stack profiles and CI are added later, inside the
 project, once those decisions are made (see docs/user-guide.md).
 Requires Python 3.11 or later and nothing else.
 """
@@ -18,6 +18,7 @@ if sys.version_info < (3, 11):  # noqa: UP036 - checked before modules that need
     raise SystemExit("GK Spec Kit needs Python 3.11 or later")
 
 import argparse
+import re
 import subprocess  # nosec B404 - runs git and the harness's own scripts
 from datetime import date
 from pathlib import Path
@@ -26,8 +27,21 @@ HARNESS_VERSION = "0.3.0"
 KIT = Path(__file__).resolve().parent
 TEMPLATE = KIT / "template"
 AGENT_TOOLS = ("claude", "codex")
-# Paths installed only for the matching agent tool.
-AGENT_PATHS = {"claude": ("CLAUDE.md", ".claude/"), "codex": (".codex/",)}
+# Template paths installed only for the matching agent tool. (.agents/ for Codex
+# is generated inside the project by sync_adapters.py, so it is not listed.)
+AGENT_PATHS = {"claude": (".claude/",), "codex": (".codex/",)}
+# The file each tool reads its rules from. Claude Code reads CLAUDE.md and Codex
+# reads AGENTS.md; both are rendered from the one source, template/AGENTS.md, so
+# the rules are written once. Keep in step with RULES_FILES in _common.py.
+RULES_FILES = {"claude": "CLAUDE.md", "codex": "AGENTS.md"}
+RULES_SOURCE = "AGENTS.md"
+# Markdown blocks kept only for one agent tool:
+#   <!-- agent:claude -->
+#   text for Claude Code installs
+#   <!-- /agent -->
+# Blocks sit on their own lines, and the marker lines are removed with them, so
+# the installed file reads as if it were written for that tool alone.
+AGENT_BLOCK_RE = re.compile(r"^<!-- agent:(\w+) -->\n(.*?)^<!-- /agent -->\n", re.M | re.S)
 # Files that may already exist in a new repository without making it brownfield.
 NEW_REPO_FILES = {
     ".git",
@@ -53,32 +67,37 @@ TEXT_SUFFIXES = {
 }
 
 
-def parse_agents(value: str) -> list[str]:
-    agents = [item.strip() for item in value.split(",") if item.strip()]
-    unknown = [item for item in agents if item not in AGENT_TOOLS]
-    if unknown or not agents:
-        raise SystemExit(f"--agents takes one or both of: {', '.join(AGENT_TOOLS)}")
-    return list(dict.fromkeys(agents))
-
-
-def wanted(rel: str, agents: list[str]) -> bool:
-    for agent, prefixes in AGENT_PATHS.items():
-        if agent not in agents and any(rel == p or rel.startswith(p) for p in prefixes):
+def wanted(rel: str, agent: str) -> bool:
+    """True when a template path belongs in an install for this agent tool."""
+    for other, prefixes in AGENT_PATHS.items():
+        if other != agent and any(rel.startswith(p) for p in prefixes):
             return False
     return True
 
 
-def render(content: bytes, rel: str, values: dict[str, str]) -> bytes:
+def destination_of(rel: str, agent: str) -> str:
+    """Installed path for a template path: the rules source takes the tool's file name."""
+    return RULES_FILES[agent] if rel == RULES_SOURCE else rel
+
+
+def select_agent_blocks(text: str, agent: str) -> str:
+    """Keep the agent blocks for this tool (without their markers) and drop the rest."""
+    return AGENT_BLOCK_RE.sub(lambda m: m.group(2) if m.group(1) == agent else "", text)
+
+
+def render(content: bytes, rel: str, values: dict[str, str], agent: str) -> bytes:
     if Path(rel).suffix not in TEXT_SUFFIXES:
         return content
     text = content.decode("utf-8")
+    if rel.endswith(".md"):
+        text = select_agent_blocks(text, agent)
     for key, value in values.items():
         text = text.replace(key, value)
     return text.encode("utf-8")
 
 
 def install(
-    target: Path, values: dict[str, str], agents: list[str]
+    target: Path, values: dict[str, str], agent: str
 ) -> tuple[list[str], list[str]]:
     written: list[str] = []
     merges: list[str] = []
@@ -86,18 +105,19 @@ def install(
         if not path.is_file() or "__pycache__" in path.parts:
             continue
         rel = path.relative_to(TEMPLATE).as_posix()
-        if not wanted(rel, agents):
+        if not wanted(rel, agent):
             continue
-        content = render(path.read_bytes(), rel, values)
-        destination = target / rel
+        content = render(path.read_bytes(), rel, values, agent)
+        installed = destination_of(rel, agent)
+        destination = target / installed
         if destination.exists():
             if destination.read_bytes() != content:
                 destination.with_name(destination.name + ".new").write_bytes(content)
-                merges.append(rel)
+                merges.append(installed)
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(content)
-        written.append(rel)
+        written.append(installed)
     return written, merges
 
 
@@ -109,7 +129,8 @@ def run(target: Path, *command: str) -> subprocess.CompletedProcess[str]:
 
 def init(args: argparse.Namespace) -> int:
     target = Path(args.target).resolve()
-    agents = parse_agents(args.agents)
+    agent: str = args.agent
+    rules_file = RULES_FILES[agent]
     if target == KIT or KIT in target.parents:
         raise SystemExit("Install into a project folder outside the kit.")
     existing = (
@@ -129,12 +150,13 @@ def init(args: argparse.Namespace) -> int:
     values = {
         "__project_name__": args.name or target.name,
         "__harness_version__": HARNESS_VERSION,
-        "__agents__": "[" + ", ".join(f'"{a}"' for a in agents) + "]",
+        "__agent__": agent,
+        "__rules_file__": rules_file,
         "__mode__": "brownfield" if args.brownfield else "greenfield",
         "__python__": args.python_cmd,
         "__date__": date.today().isoformat(),
     }
-    written, merges = install(target, values, agents)
+    written, merges = install(target, values, agent)
 
     sync = run(target, sys.executable, "harness/scripts/sync_adapters.py")
     if sync.returncode != 0:
@@ -147,7 +169,7 @@ def init(args: argparse.Namespace) -> int:
 
     mode = "brownfield" if args.brownfield else "greenfield"
     print(
-        f"Installed the delivery harness {HARNESS_VERSION} into {target} ({mode}; agent tools: {', '.join(agents)})"
+        f"Installed the delivery harness {HARNESS_VERSION} into {target} ({mode}; agent tool: {agent})"
     )
     print(f"  {len(written)} files written" + "".join(f"; {note}" for note in notes))
     if merges:
@@ -164,14 +186,14 @@ def init(args: argparse.Namespace) -> int:
         )
     steps += [
         "Install gitleaks and pre-commit, then run: pre-commit install",
-        "Set rule owners in AGENTS.md and harness/rules/ (they read 'maintainers').",
+        f"Set rule owners in {rules_file} and harness/rules/ (they read 'maintainers').",
         "Review docs/adr/ADR-0001-govern-ai-assisted-delivery.md and set its status.",
     ]
-    if "codex" in agents:
+    if agent == "codex":
         steps.append(
             "Codex: start it from the repository root, trust the project, and trust the hooks with /hooks."
         )
-    if "claude" in agents:
+    else:
         steps.append("Claude Code: approve the project hooks when it asks.")
     if args.brownfield:
         steps += [
@@ -206,8 +228,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="existing codebase: gate changed files only",
     )
+    # Required, with no default: the harness is written for one tool, so the
+    # choice is made deliberately rather than inherited from a default.
     init_parser.add_argument(
-        "--agents", default="claude,codex", help="claude, codex or both (default: both)"
+        "--agent",
+        required=True,
+        choices=AGENT_TOOLS,
+        help="the agent tool this project uses: claude (Claude Code) or codex (Codex CLI)",
     )
     init_parser.add_argument("--name", help="project name (default: folder name)")
     init_parser.add_argument(

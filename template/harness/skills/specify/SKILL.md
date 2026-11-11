@@ -21,7 +21,7 @@ The spec is the contract the build is judged against. The human approves it at g
    Put each question as multiple choice: two to four options, your recommended option marked, and one line on why the choice matters. Always allow an "other" answer. Wait for answers. Do not fill gaps with assumptions.
 
    At T2, record every question and answer in the spec's Clarifications table, with who answered. At T1 the table is optional; delete it if unused.
-3. **Set the tier** using the triggers in `AGENTS.md`. When unsure, take the higher tier and say why.
+3. **Set the tier** using the triggers in `__rules_file__`. When unsure, take the higher tier and say why.
 4. **Scaffold:** `uv run python harness/scripts/new.py spec "<title>"`. This creates `specs/<id>/spec.md` with the next feature ID.
 5. **Draft the spec.** Write each acceptance criterion as Given, when, then, with an observable result and its ID (`<id>-AC01`). One behaviour per criterion. T1 specs fit on one page; T2 specs fit on three.
 6. **Check your draft** before presenting it:

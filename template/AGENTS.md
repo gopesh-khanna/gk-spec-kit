@@ -1,4 +1,4 @@
-# AGENTS.md
+# __rules_file__
 
 Rules every coding agent follows in this repository. Requirement keywords follow RFC 2119: MUST, MUST NOT, SHOULD, MAY.
 
@@ -39,7 +39,7 @@ The tier is recorded in the spec front matter. The highest trigger wins. When un
 - **R-CORE-003** The agent MUST NOT set or change the approval status of a spec, plan or ADR. Only the human approves. _(owner: maintainers; source: harness/README.md, Lifecycle)_
 - **R-CORE-004** The agent MUST stay within the scope declared in the approved spec. A needed change of scope MUST be raised with the human and the spec amended and re-approved before work continues. _(owner: maintainers; source: harness/README.md, Change direction)_
 - **R-CORE-005** The agent MUST NOT declare a task done until `verify` reports every applicable gate as passed. _(owner: maintainers; source: harness/README.md, Deterministic gates)_
-- **R-CORE-006** The agent MUST NOT disable, skip, weaken or reconfigure a gate or hook, including with `git commit --no-verify`, and MUST NOT edit protected files: `AGENTS.md`, `CLAUDE.md`, files under `harness/`, agent tool configuration and CI definitions, or run `harness/scripts/add.py`. Proposed changes go to the human as a diff. The one exception is appending to `harness/corrections.md` through `new.py correction`. _(owner: maintainers; source: harness/README.md, Hard stops)_
+- **R-CORE-006** The agent MUST NOT disable, skip, weaken or reconfigure a gate or hook, including with `git commit --no-verify`, and MUST NOT edit protected files: `__rules_file__`, files under `harness/`, agent tool configuration and CI definitions, or run `harness/scripts/add.py`. Proposed changes go to the human as a diff. The one exception is appending to `harness/corrections.md` through `new.py correction`. _(owner: maintainers; source: harness/README.md, Hard stops)_
 - **R-CORE-007** The agent MUST stop and ask the human before it adds or upgrades a dependency, changes a database schema, deletes files or data, or makes an architecturally significant decision without an approved ADR. _(owner: maintainers; source: harness/README.md, Hard stops)_
 - **R-CORE-008** The agent MUST commit after each verified task, with a message that starts with the feature ID (`FEAT-012: add mapping loader`), and MUST include new files under `evidence/sessions/` in the commit. _(owner: maintainers; source: harness/README.md, Lifecycle)_
 - **R-CORE-009** Every acceptance criterion MUST be proved by at least one test that carries its AC ID. _(owner: maintainers; source: harness/README.md, Traceability)_
@@ -51,6 +51,19 @@ The tier is recorded in the spec front matter. The highest trigger wins. When un
 - **R-CORE-015** The technology stack MUST be chosen in an ADR. Once the human accepts it, the human adds the matching stack profile with `harness/scripts/add.py`; the agent then follows the profile's rules. _(owner: maintainers; source: harness/README.md, Stack profiles)_
 
 Hooks in `harness/hooks/` enforce R-CORE-003, R-CORE-006 and R-CORE-011 and record governance events in `evidence/sessions/`. When a hook blocks an action, do not try another route to the same result; report the block to the human.
+
+## Agent tool
+
+<!-- agent:claude -->
+- Subagents in `.claude/agents/` and skills in `.claude/skills/` are generated from `harness/agents/` and `harness/skills/`. They are protected files (R-CORE-006).
+- Hooks in `.claude/settings.json` run `harness/hooks/guard.py` before file edits and shell commands, and `harness/hooks/event_log.py` for the session event log.
+- A dependency command makes the guard ask the human first (R-CORE-007). Wait for the answer.
+<!-- /agent -->
+<!-- agent:codex -->
+- Subagents in `.codex/agents/` and skills in `.agents/skills/` are generated from `harness/agents/` and `harness/skills/`. They are protected files (R-CORE-006).
+- Hooks in `.codex/hooks.json` run `harness/hooks/guard.py` before file edits and shell commands, and `harness/hooks/event_log.py` for the session event log.
+- The execution policy in `.codex/rules/` prompts the human before dependency and database commands (R-CORE-007, R-CORE-012). Wait for the answer.
+<!-- /agent -->
 
 ## Scoped rules
 

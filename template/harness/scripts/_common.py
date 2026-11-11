@@ -18,6 +18,8 @@ from pathlib import Path
 FEATURE_ID_RE = re.compile(r"\bFEAT-\d{3,}\b")
 AC_ID_RE = re.compile(r"\bFEAT-\d{3,}-AC\d{2,}\b")
 TIER_ORDER = {"T0": 0, "T1": 1, "T2": 2}
+# The file each agent tool reads its rules from.
+RULES_FILES = {"claude": "CLAUDE.md", "codex": "AGENTS.md"}
 
 FrontMatter = dict[str, str | list[str]]
 
@@ -43,7 +45,7 @@ class Project:
     """Settings from harness/project.toml, with safe defaults when it is absent."""
 
     name: str = "project"
-    agents: list[str] = field(default_factory=list)
+    agent: str = ""
     profiles: list[str] = field(default_factory=list)
     mode: str = "greenfield"
     base_branch: str = "main"
@@ -53,6 +55,15 @@ class Project:
     approvals: list[str] = field(default_factory=lambda: ["specs/*/spec.md", "specs/*/plan.md", "docs/adr/*.md"])
     dependency_commands: list[str] = field(default_factory=list)
     database_clients: list[str] = field(default_factory=list)
+
+    @property
+    def rules_file(self) -> str:
+        """The agent rules file for this repository's agent tool.
+
+        Derived from 'agent' rather than stored, so the two cannot disagree.
+        AGENTS.md is the fallback: it is the name most agent tools read.
+        """
+        return RULES_FILES.get(self.agent, "AGENTS.md")
 
 
 def _str_list(value: object, default: list[str]) -> list[str]:
@@ -72,7 +83,7 @@ def load_project(root: Path) -> Project:
     base = Project()
     return Project(
         name=str(project.get("name", base.name)),
-        agents=_str_list(project.get("agents"), base.agents),
+        agent=str(project.get("agent", base.agent)),
         profiles=_str_list(project.get("profiles"), base.profiles),
         mode=str(project.get("mode", base.mode)),
         base_branch=str(project.get("base_branch", base.base_branch)),

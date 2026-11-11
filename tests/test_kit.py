@@ -17,14 +17,18 @@ import pytest
 KIT = Path(__file__).resolve().parents[1]
 # Words that must never appear in an installed project: the kit's name and placeholders.
 FORBIDDEN = re.compile(
-    r"GK Spec Kit|gksk|__(project_name|harness_version|agents|mode|python|date|profiles|kit_version)__",
+    r"GK Spec Kit|gksk|__(project_name|harness_version|agents?|rules_file|mode|python|date|profiles|kit_version)__|<!-- /?agent",
     re.I,
 )
 
 
-def init(target: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def init(
+    target: Path, *args: str, agent: str | None = "claude"
+) -> subprocess.CompletedProcess[str]:
+    """Run the installer; agent=None leaves out --agent to test that it is required."""
+    agent_args = ["--agent", agent] if agent else []
     return subprocess.run(
-        [sys.executable, str(KIT / "gksk.py"), "init", str(target), *args],
+        [sys.executable, str(KIT / "gksk.py"), "init", str(target), *agent_args, *args],
         capture_output=True,
         text=True,
         check=False,
@@ -51,12 +55,12 @@ def text_files(project: Path) -> list[Path]:
     ]
 
 
-@pytest.mark.parametrize("agents", ["claude", "codex", "claude,codex"])
+@pytest.mark.parametrize("agent", ["claude", "codex"])
 def test_greenfield_install_is_complete_and_neutral(
-    tmp_path: Path, agents: str
+    tmp_path: Path, agent: str
 ) -> None:
     project = tmp_path / "orders-service"
-    result = init(project, "--agents", agents)
+    result = init(project, agent=agent)
     assert result.returncode == 0, result.stdout + result.stderr
 
     lint = script(project, "lint_harness.py")
@@ -64,22 +68,25 @@ def test_greenfield_install_is_complete_and_neutral(
     assert "no CI pipeline runs the gates yet" in lint.stdout
     assert script(project, "sync_adapters.py", "--check").returncode == 0
 
-    chosen = agents.split(",")
-    assert (project / "CLAUDE.md").exists() == ("claude" in chosen)
-    assert (project / ".claude" / "skills" / "specify" / "SKILL.md").exists() == (
-        "claude" in chosen
-    )
-    assert (project / ".codex" / "agents" / "reviewer.toml").exists() == (
-        "codex" in chosen
-    )
+    claude = agent == "claude"
+    # Exactly one rules file, named for the tool, rendered from template/AGENTS.md.
+    assert (project / "CLAUDE.md").exists() == claude
+    assert (project / "AGENTS.md").exists() == (not claude)
+    rules = (project / ("CLAUDE.md" if claude else "AGENTS.md")).read_text()
+    assert rules.startswith("# CLAUDE.md\n" if claude else "# AGENTS.md\n")
+    # Only this tool's agent block survives rendering.
+    own, other = (".claude/", ".codex/") if claude else (".codex/", ".claude/")
+    assert own in rules and other not in rules
+    assert (project / ".claude" / "skills" / "specify" / "SKILL.md").exists() == claude
+    assert (project / ".codex" / "agents" / "reviewer.toml").exists() == (not claude)
     assert (project / ".agents" / "skills" / "review" / "SKILL.md").exists() == (
-        "codex" in chosen
+        not claude
     )
 
     settings = tomllib.loads((project / "harness" / "project.toml").read_text())[
         "project"
     ]
-    assert settings["name"] == "orders-service" and settings["agents"] == chosen
+    assert settings["name"] == "orders-service" and settings["agent"] == agent
     assert settings["profiles"] == [] and settings["mode"] == "greenfield"
     assert not (project / "pyproject.toml").exists() and not list(
         project.glob("azure-pipelines.yml")
@@ -107,9 +114,16 @@ def test_installed_harness_has_no_personal_references(tmp_path: Path) -> None:
         ), path
 
 
+def test_agent_is_required_and_single(tmp_path: Path) -> None:
+    for agent in (None, "claude,codex", "cursor"):
+        refused = init(tmp_path / "p", agent=agent)
+        assert refused.returncode != 0 and "--agent" in refused.stderr, agent
+        assert not (tmp_path / "p").exists()
+
+
 def test_codex_files_parse(tmp_path: Path) -> None:
     project = tmp_path / "p"
-    assert init(project, "--agents", "codex").returncode == 0
+    assert init(project, agent="codex").returncode == 0
     for path in (project / ".codex" / "agents").glob("*.toml"):
         data = tomllib.loads(path.read_text())
         assert (
@@ -136,7 +150,7 @@ def test_brownfield_keeps_existing_files(tmp_path: Path) -> None:
     (existing / "app.py").write_text("x = 1\n")
     (existing / ".pre-commit-config.yaml").write_text("repos: []\n")
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=existing, check=True)
-    result = init(existing, "--brownfield", "--agents", "codex")
+    result = init(existing, "--brownfield", agent="codex")
     assert result.returncode == 0, result.stdout + result.stderr
     assert (existing / ".pre-commit-config.yaml").read_text() == "repos: []\n"
     assert (

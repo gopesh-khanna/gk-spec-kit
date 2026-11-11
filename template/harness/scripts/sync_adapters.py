@@ -1,13 +1,9 @@
 """Generate agent-tool copies of the canonical harness files.
 
 harness/agents/*.md and harness/skills/*/SKILL.md are the single source. This
-script writes:
-
-    Claude Code: .claude/agents/<name>.md and .claude/skills/<name>/
-    Codex:       .codex/agents/<name>.toml and .agents/skills/<name>/
-
-for the agent tools listed in harness/project.toml, and fills the scoped-rules
-table in AGENTS.md from the front matter of harness/rules/*.md.
+script writes the copies for the agent tool set in harness/project.toml, and
+fills the scoped-rules table in the rules file from the front matter of
+harness/rules/*.md.
 
 Usage:
     python3 harness/scripts/sync_adapters.py            # write
@@ -56,11 +52,11 @@ def expected_files(root: Path) -> dict[Path, str]:
         description = meta_str(meta, "description")
         access = meta_str(meta, "access")
         note = GENERATED_NOTE.format(source=f"agents/{source.name}")
-        if "claude" in project.agents:
+        if project.agent == "claude":
             tools = CLAUDE_TOOLS.get(access, CLAUDE_TOOLS["read-only"])
             front = f"---\nname: {name}\ndescription: {description}\ntools: {tools}\n---\n"
             files[root / ".claude" / "agents" / f"{name}.md"] = f"{front}\n<!-- {note} -->\n{body.rstrip()}\n"
-        if "codex" in project.agents:
+        if project.agent == "codex":
             files[root / ".codex" / "agents" / f"{name}.toml"] = (
                 f"# {note}\n"
                 f"name = {_toml_string(name)}\n"
@@ -69,9 +65,9 @@ def expected_files(root: Path) -> dict[Path, str]:
             )
     skills_dir = root / "harness" / "skills"
     targets = []
-    if "claude" in project.agents:
+    if project.agent == "claude":
         targets.append(root / ".claude" / "skills")
-    if "codex" in project.agents:
+    if project.agent == "codex":
         targets.append(root / ".agents" / "skills")
     for source in sorted(skills_dir.rglob("*")):
         if not source.is_file():
@@ -93,8 +89,9 @@ def rules_table(root: Path) -> str:
     return "\n".join(rows)
 
 
-def expected_agents_md(root: Path) -> str | None:
-    path = root / "AGENTS.md"
+def expected_rules_file(root: Path) -> str | None:
+    """The rules file with an up-to-date scoped-rules table, or None if it has no table."""
+    path = root / load_project(root).rules_file
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
@@ -127,9 +124,10 @@ def check(root: Path) -> list[str]:
             for path in directory.rglob("*"):
                 if path.is_file() and path not in expected:
                     problems.append(f"{path.relative_to(root)} has no source in harness/")
-    agents_md = expected_agents_md(root)
-    if agents_md is not None and (root / "AGENTS.md").read_text(encoding="utf-8") != agents_md:
-        problems.append("AGENTS.md scoped-rules table is out of date")
+    rules_file = load_project(root).rules_file
+    rules_text = expected_rules_file(root)
+    if rules_text is not None and (root / rules_file).read_text(encoding="utf-8") != rules_text:
+        problems.append(f"{rules_file} scoped-rules table is out of date")
     return problems
 
 
@@ -147,10 +145,11 @@ def write(root: Path) -> list[str]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
             written.append(f"wrote {path.relative_to(root)}")
-    agents_md = expected_agents_md(root)
-    if agents_md is not None and (root / "AGENTS.md").read_text(encoding="utf-8") != agents_md:
-        (root / "AGENTS.md").write_text(agents_md, encoding="utf-8")
-        written.append("updated AGENTS.md scoped-rules table")
+    rules_file = load_project(root).rules_file
+    rules_text = expected_rules_file(root)
+    if rules_text is not None and (root / rules_file).read_text(encoding="utf-8") != rules_text:
+        (root / rules_file).write_text(rules_text, encoding="utf-8")
+        written.append(f"updated {rules_file} scoped-rules table")
     return written
 
 
