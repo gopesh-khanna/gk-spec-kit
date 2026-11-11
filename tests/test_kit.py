@@ -85,7 +85,7 @@ def test_greenfield_install_is_complete_and_neutral(
     assert own in rules and other not in rules
     assert (project / ".claude" / "skills" / "specify" / "SKILL.md").exists() == claude
     assert (project / ".codex" / "agents" / "reviewer.toml").exists() == (not claude)
-    assert (project / ".agents" / "skills" / "review" / "SKILL.md").exists() == (
+    assert (project / ".agents" / "skills" / "launch-review" / "SKILL.md").exists() == (
         not claude
     )
 

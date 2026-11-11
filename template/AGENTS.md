@@ -10,10 +10,10 @@ Work runs through seven phases. The human approves at three gates.
 
 1. Frame: the human selects the work and sets the risk tier.
 2. Specify: `specify` skill. Gate G1: the human approves the spec (T1, T2).
-3. Plan: `plan` skill; `record-decision` skill for ADRs. Gate G2: the human approves the plan (T2 only).
+3. Plan: `plan-feature` skill; `record-decision` skill for ADRs. Gate G2: the human approves the plan (T2 only).
 4. Test first (T2): the `test-author` agent writes failing tests from the acceptance criteria.
 5. Build: one task at a time; `verify` skill before each commit.
-6. Review: `review` skill. Gate G3: the human merges the pull request.
+6. Review: `launch-review` skill. Gate G3: the human merges the pull request.
 7. Learn: `log-correction` skill whenever the human corrects agent output.
 
 ## Risk tiers
@@ -76,7 +76,7 @@ Read each rule file before changing a file it applies to.
 
 Agents are defined in `harness/agents/`: `explorer`, `test-author`, `reviewer`. The main session is the builder.
 
-Skills are in `harness/skills/`: `specify`, `plan`, `record-decision`, `verify`, `review`, `log-correction`.
+Skills are in `harness/skills/`: `specify`, `plan-feature`, `record-decision`, `verify`, `launch-review`, `log-correction`.
 
 ## Commands
 

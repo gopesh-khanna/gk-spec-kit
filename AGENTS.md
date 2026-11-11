@@ -59,7 +59,7 @@ When a harness file is fixed inside a test project, copy the fix back into `temp
 
 ## Open items
 
-- 0.4.0 in progress: decisions 2 and 8 above describe the target; the code still installs both tools by default and uses the old skill names until the change lands.
+- 0.4.0 in progress: single-agent installs and the skill renames have landed; the review fixes, kit docs and version bump are still to do.
 - Licence (none yet; MIT or Apache-2.0 are the candidates).
 - Live check of the Claude Code hooks in a real session.
 - Gitleaks download in the CI templates has no checksum check.

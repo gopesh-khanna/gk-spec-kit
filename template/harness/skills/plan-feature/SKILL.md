@@ -1,5 +1,5 @@
 ---
-name: plan
+name: plan-feature
 description: Turns an approved spec into a plan with small ordered tasks, a test plan mapped to acceptance criteria, and ADRs for significant decisions. Use after a spec is approved and before any implementation.
 ---
 

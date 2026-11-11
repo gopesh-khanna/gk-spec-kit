@@ -1,5 +1,5 @@
 ---
-name: review
+name: launch-review
 description: Sends a completed feature branch to the reviewer agent, records the review as evidence, loops fixes for up to two rounds, and prepares the pull request. Use once every task in the plan has passed verify.
 ---
 

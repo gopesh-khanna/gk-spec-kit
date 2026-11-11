@@ -28,10 +28,10 @@ Every change runs through seven phases. People approve at three gates; the risk 
 | --- | --- | --- | --- |
 | 1. Frame | Person | The work item and its risk tier | |
 | 2. Specify | Builder, `specify` skill | `specs/<id>/spec.md` after clarifying questions | G1: a person approves the spec (T1, T2) |
-| 3. Plan | Builder and explorer, `plan` and `record-decision` skills | `plan.md`, task list, test plan, ADRs | G2: a person approves the plan (T2) |
+| 3. Plan | Builder and explorer, `plan-feature` and `record-decision` skills | `plan.md`, task list, test plan, ADRs | G2: a person approves the plan (T2) |
 | 4. Test first | Test author (T2) | Failing tests tagged with AC IDs | |
 | 5. Build | Builder, `verify` skill | One verified commit per task | |
-| 6. Review | Reviewer, `review` skill | Review record per round | G3: a person merges the pull request |
+| 6. Review | Reviewer, `launch-review` skill | Review record per round | G3: a person merges the pull request |
 | 7. Learn | Builder, `log-correction` skill | Entry in the knowledge log | |
 
 A person approves a spec, plan or ADR by setting its `status` (and `approved_by`, `approved_on`) in the file. Agents cannot set these fields. The builder commits after each task once `verify` passes, so every commit on a branch is a known-good state.

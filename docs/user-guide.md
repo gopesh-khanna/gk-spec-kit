@@ -222,7 +222,7 @@ If the build shows the specification is wrong, the builder stops and raises it. 
 
 ### 6. Review
 
-When every task is committed, the `review` skill sends the diff, the specification, the plan and the relevant ADRs to the reviewer subagent. The reviewer did not see the builder's reasoning and judges only what is written. It returns a review record with findings by severity and a pass or fail result, saved under the feature's evidence folder.
+When every task is committed, the `launch-review` skill sends the diff, the specification, the plan and the relevant ADRs to the reviewer subagent. The reviewer did not see the builder's reasoning and judges only what is written. It returns a review record with findings by severity and a pass or fail result, saved under the feature's evidence folder.
 
 The builder fixes blocker and major findings and asks for a second round. Findings still open after two rounds come to you.
 
@@ -331,10 +331,10 @@ Subagents and skills are defined once in `harness/agents/` and `harness/skills/`
 | Skill | What it does |
 | --- | --- |
 | `specify` | Asks clarifying questions, sets the tier, drafts the specification |
-| `plan` | Explores, writes the plan, tasks and test plan, triggers ADRs |
+| `plan-feature` | Explores, writes the plan, tasks and test plan, triggers ADRs |
 | `record-decision` | Drafts an ADR and stops for approval |
 | `verify` | Runs the gates, writes evidence, commits on a pass |
-| `review` | Runs the reviewer, records the result, prepares the pull request |
+| `launch-review` | Runs the reviewer, records the result, prepares the pull request |
 | `log-correction` | Records a human correction in the knowledge log |
 
 | Subagent | When it runs | Limits |
@@ -489,7 +489,6 @@ An agent with write access to a workspace can, in principle, defeat any check th
 | Harness lint reports adapter drift | A canonical agent or skill changed. Run `sync_adapters.py` |
 | Harness lint warns about CI | No pipeline yet. Add one from `harness/ci/` before the first merge |
 | The agent says a hook blocked it | Intended. Read the rule ID, make the change yourself if it is right, or ask the agent for a diff |
-| In Claude Code, `/plan` or `/review` opens a built-in command | Claude Code has built-in commands with these names. Ask for the skill in plain language ("use the review skill"), which loads it by description |
 
 ## Reference
 
