@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1: 2026-11-11
+
+- The installed `.gitignore` excludes `.DS_Store` and `Thumbs.db`. A live session found that a committed `harness/.DS_Store` was reported as protected-file drift.
+- Live hook check on Claude Code 2.1.322: the guard denied an edit to `harness/gates.toml` (R-CORE-006), and Claude Code obeyed the deny. Checks 2 to 6 of `docs/live-hook-check.md` left no events, so they are not yet confirmed live. Codex not yet checked.
+
 ## 0.4.0: 2026-11-11
 
 - One agent tool per project. `--agent claude` or `--agent codex` is required; there is no default and no dual install. Claude Code projects get `CLAUDE.md` and `.claude/`; Codex projects get `AGENTS.md`, `.codex/` and `.agents/`. Both rules files render from `template/AGENTS.md`.

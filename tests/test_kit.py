@@ -94,6 +94,11 @@ def test_greenfield_install_is_complete_and_neutral(
     ]
     assert settings["name"] == "orders-service" and settings["agent"] == agent
     assert settings["profiles"] == [] and settings["mode"] == "greenfield"
+    # Finder and Explorer files must never be committed: under harness/ they
+    # would set off the protected-file drift check (found in a live session).
+    for name in ("harness/.DS_Store", "Thumbs.db"):
+        ignored = subprocess.run(["git", "check-ignore", "-q", name], cwd=project, check=False)
+        assert ignored.returncode == 0, name
     assert not (project / "pyproject.toml").exists() and not list(
         project.glob("azure-pipelines.yml")
     )

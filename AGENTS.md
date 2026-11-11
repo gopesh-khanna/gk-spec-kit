@@ -34,7 +34,7 @@ GK Spec Kit installs a delivery harness into a software repository so that AI co
 ## Verified facts about the agent tools
 
 - Codex CLI 0.167: project `.codex/config.toml`, `.codex/hooks.json`, `.codex/rules/*.rules`, `.codex/agents/*.toml` and `.agents/skills/` load once the project is trusted (checked with `codex doctor`, `codex execpolicy check`, `codex debug prompt-input`). Codex PreToolUse hooks do not reliably fire for `apply_patch`, and subagents cannot get their own sandbox; the turn-end git drift check in `event_log.py` is the backstop.
-- Claude Code: hook and settings formats follow the published hooks reference; hooks receive `agent_type` inside subagents, which the guard uses for write limits. Hooks have been tested only with simulated input, not in a live session.
+- Claude Code 2.1.322: hook and settings formats follow the published hooks reference; hooks receive `agent_type` inside subagents, which the guard uses for write limits. In a live session the guard denied an Edit to `harness/gates.toml` and Claude Code obeyed it. SessionStart and SessionEnd can carry `agent_type: "claude"` for the main session; the guard ignores it.
 - Claude Code has built-in `/plan` and `/review` commands that reportedly take precedence over custom skills of the same name; hence the `plan-feature` and `launch-review` skill names.
 
 ## Conventions
@@ -61,5 +61,5 @@ When a harness file is fixed inside a test project, copy the fix back into `temp
 
 ## Open items
 
-- Live check of the Claude Code hooks in a real session: follow `docs/live-hook-check.md` and record the result in `CHANGELOG.md`.
+- Live hook checks still to confirm: Claude Code checks 2 to 6 of `docs/live-hook-check.md` (the agent refused them itself, so the hooks were not exercised), and all Codex checks. Record results in `CHANGELOG.md`.
 - Possible later: package the installer as a uv tool (`uvx --from git+... gksk init`), an `upgrade` command for installed projects, a way to switch an installed project to the other agent tool, more stack profiles.

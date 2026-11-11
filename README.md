@@ -85,7 +85,7 @@ The kit tests install a project for each agent tool and run the harness's own te
 | Tool | Version | What was checked |
 | --- | --- | --- |
 | Codex CLI | 0.167 | Project configuration, execution policy rules, custom agents and skills load (`codex doctor`, `codex execpolicy check`, `codex debug prompt-input`) |
-| Claude Code | Hooks reference as published | Settings and hook formats; hooks tested with simulated input. Live session check pending ([checklist](docs/live-hook-check.md)) |
+| Claude Code | 2.1.322 | Settings and hook formats. Live session: the guard's deny of a protected-file edit is obeyed; the remaining [live checks](docs/live-hook-check.md) are pending |
 | Python | 3.11, 3.13, 3.14 | Installer, gates, hooks and tests |
 
 ## Licence

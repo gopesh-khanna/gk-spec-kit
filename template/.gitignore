@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 dist/
 .env
+# Operating-system files. If committed under harness/, every later change to
+# them shows up as protected-file drift in the session log.
+.DS_Store
+Thumbs.db
