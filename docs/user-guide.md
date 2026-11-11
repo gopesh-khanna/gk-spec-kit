@@ -1,6 +1,8 @@
 # GK Spec Kit user guide
 
-This guide explains how GK Spec Kit works and how to deliver software with it. It is written for the people who direct and approve the work: developers, technical leads and maintainers. The agents follow `AGENTS.md` in the project and do not need this guide.
+This guide explains how GK Spec Kit works and how to deliver software with it. It is written for the people who direct and approve the work: developers, technical leads and maintainers. The agents follow the project's rules file and do not need this guide.
+
+Each project is set up for one agent tool. The rules file is `CLAUDE.md` for Claude Code and `AGENTS.md` for Codex CLI; this guide calls it the rules file.
 
 ## Contents
 
@@ -35,7 +37,7 @@ GK Spec Kit addresses this in two layers:
 | Layer | What it does | Where it lives |
 | --- | --- | --- |
 | Workflow | Agents work from a specification a person approved, through a plan, tests and review | Skills, subagents, templates |
-| Harness | Rules, hooks, gates and evidence keep the agent inside that workflow and show where it stepped out | `AGENTS.md`, `harness/`, agent-tool configuration, CI |
+| Harness | Rules, hooks, gates and evidence keep the agent inside that workflow and show where it stepped out | The rules file, `harness/`, agent-tool configuration, CI |
 
 Workflow-only toolkits rely on the agent following instructions. GK Spec Kit treats instructions as the weakest control and moves every rule it can into something that runs regardless of the agent: a hook, a gate or a CI check.
 
@@ -55,7 +57,7 @@ Controls range from advisory to enforced. The harness places each rule as far to
 
 ```mermaid
 flowchart LR
-    A["Instructions<br/>AGENTS.md, scoped rules"] --> B["Procedures<br/>skills"]
+    A["Instructions<br/>rules file, scoped rules"] --> B["Procedures<br/>skills"]
     B --> C["Isolated review<br/>subagents"]
     C --> D["Hooks<br/>guard, event log"]
     D --> E["Gates<br/>local and pre-commit"]
@@ -64,10 +66,10 @@ flowchart LR
 
 | Control | Strength | Example |
 | --- | --- | --- |
-| Instructions | Followed most of the time | "Ask before adding a dependency" in `AGENTS.md` |
+| Instructions | Followed most of the time | "Ask before adding a dependency" in the rules file |
 | Skills | A repeatable procedure the agent loads | `verify` runs the gates before every commit |
 | Isolated review | Independent of the builder's reasoning | The reviewer subagent checks the diff against the specification |
-| Hooks | Run on every agent action, whatever the agent intends | The guard blocks an edit to `AGENTS.md` |
+| Hooks | Run on every agent action, whatever the agent intends | The guard blocks an edit to the rules file |
 | Local gates | Run before each commit | Lint fails on a `print` call |
 | CI gates | Run on the server; the merge waits for them | The same gates in strict mode as a required check |
 
@@ -111,7 +113,7 @@ flowchart TD
 | Git | Change detection, evidence, CI mode |
 | gitleaks 8.19 or later | Secret scanning gate |
 | pre-commit | Runs gates before each commit |
-| Claude Code, Codex CLI or both | The agents |
+| Claude Code or Codex CLI | The agent tool. Each project is set up for one |
 
 Each stack profile adds its own tools; the Python profile, for example, uses uv, ruff, mypy, bandit and pytest.
 
@@ -120,8 +122,8 @@ Each stack profile adds its own tools; the Python profile, for example, uses uv,
 Clone the kit once and install into a new or empty folder:
 
 ```
-git clone https://github.com/<owner>/gk-spec-kit.git
-python3 gk-spec-kit/gksk.py init ~/code/orders-service
+git clone https://github.com/gopesh-khanna/gk-spec-kit.git
+python3 gk-spec-kit/gksk.py init ~/code/orders-service --agent claude
 ```
 
 The installer creates the folder if needed, writes the harness, generates the agent-tool files and initialises git on branch `main` if the folder is not already a repository. A folder that contains only `.git`, a README, a licence or `.gitignore` counts as new.
@@ -129,7 +131,7 @@ The installer creates the folder if needed, writes the harness, generates the ag
 ### Existing codebase
 
 ```
-python3 gk-spec-kit/gksk.py init ~/code/legacy-billing --brownfield
+python3 gk-spec-kit/gksk.py init ~/code/legacy-billing --agent codex --brownfield
 ```
 
 Brownfield mode never overwrites a file. Where a file exists, the harness version is written beside it as `<file>.new` for you to merge. The gates then check only files changed against the base branch, so existing code does not block new work. See [Adopt it in an existing codebase](#adopt-it-in-an-existing-codebase).
@@ -138,20 +140,27 @@ Brownfield mode never overwrites a file. Where a file exists, the harness versio
 
 | Option | Effect | Default |
 | --- | --- | --- |
-| `--agents claude`, `--agents codex` | Install for one agent tool only | Both |
+| `--agent claude`, `--agent codex` | The agent tool the project uses. Required | None |
 | `--brownfield` | Existing codebase: keep files, scope gates to changed files | Off |
 | `--name` | Project name recorded in `harness/project.toml` | Folder name |
 | `--python-cmd` | Interpreter command written into hook configuration, such as `py -3` on Windows | `python3` |
 
-Installing for both agent tools costs nothing: each tool ignores the other's files, and either developer can use the tool they prefer.
+`--agent` decides what is installed:
+
+| Agent tool | Rules file | Configuration |
+| --- | --- | --- |
+| `claude` | `CLAUDE.md` | `.claude/`: hooks and permissions in `settings.json`, generated subagents and skills |
+| `codex` | `AGENTS.md` | `.codex/`: settings, hooks and execution policy, generated subagents; `.agents/skills/` |
+
+The installed documentation describes that tool only. The hook scripts in `harness/hooks/` support both tools, so the code is the same in every project.
 
 ## Set up a new repository
 
 Work through these steps once, after installing.
 
 1. Install gitleaks and pre-commit, then run `pre-commit install`.
-2. Trust the agent configuration. In Codex, start from the repository root, trust the project, then review and trust the hooks with `/hooks`. In Claude Code, approve the project hooks when prompted. Hooks do nothing until trusted.
-3. Set rule owners: rules in `AGENTS.md` and `harness/rules/` read `owner: maintainers`. Replace this with the person or team accountable for each rule.
+2. Trust the agent configuration. In Claude Code, approve the project hooks when prompted. In Codex, start from the repository root, trust the project, then review and trust the hooks with `/hooks`. Hooks do nothing until trusted.
+3. Set rule owners: rules in the rules file and `harness/rules/` read `owner: maintainers`. Replace this with the person or team accountable for each rule.
 4. Link your standards: rule sources cite sections of `harness/README.md`, such as Secure coding defaults. Where your organisation has its own standard, edit the rule's source to cite it, and adjust the rule to match.
 5. Accept ADR-0001: read `docs/adr/ADR-0001-govern-ai-assisted-delivery.md` and set its status to Accepted.
 6. Check the harness: run `python3 harness/scripts/lint_harness.py`. A fresh install passes with one warning: there is no CI pipeline yet.
@@ -326,7 +335,7 @@ Evidence files (`specs/<id>/evidence/gates-<time>.json`) record each gate's stat
 
 ## Subagents and skills
 
-Subagents and skills are defined once in `harness/agents/` and `harness/skills/`. `harness/scripts/sync_adapters.py` generates the copies each agent tool reads: `.claude/agents/` and `.claude/skills/` for Claude Code, `.codex/agents/` and `.agents/skills/` for Codex. The harness lint fails if the copies drift from the source.
+Subagents and skills are defined once in `harness/agents/` and `harness/skills/`. `harness/scripts/sync_adapters.py` generates the copies the project's agent tool reads: `.claude/agents/` and `.claude/skills/` for Claude Code, or `.codex/agents/` and `.agents/skills/` for Codex. The harness lint fails if the copies drift from the source.
 
 | Skill | What it does |
 | --- | --- |
@@ -347,11 +356,11 @@ A subagent exists only where it needs a separate context: for independence from 
 
 ## Hooks and the session log
 
-Both agent tools call two hooks.
+The agent tool calls two hooks.
 
 The guard (`harness/hooks/guard.py`) runs before file edits and shell commands and blocks:
 
-- edits to protected files: `AGENTS.md`, `CLAUDE.md`, `harness/`, agent-tool configuration, CI definitions and gate tool configuration
+- edits to protected files: the rules file, `harness/`, agent-tool configuration, CI definitions and gate tool configuration
 - changes to existing evidence files
 - setting a specification, plan or ADR to Approved or Accepted
 - `git commit --no-verify` and running `harness/scripts/add.py`
@@ -385,9 +394,9 @@ python3 harness/scripts/add.py profile python
 | Profile | Adds |
 | --- | --- |
 | `python` | Python rules; ruff, mypy, bandit and pytest gates with their configuration files (`ruff.toml`, `mypy.ini`, `pytest.ini`); the dependency allowlist and its gate; pre-commit hooks |
-| `sql-server` | T-SQL rules; sqlfluff gate and `.sqlfluff`; integration test gate. Adds `python` first, for its tooling |
+| `sql-server` | T-SQL rules; sqlfluff gate and `.sqlfluff`; integration test gate. Adds `python` first: the integration tests run under pytest and sqlfluff is installed with uv |
 
-The command never overwrites a file, prints the steps that remain (such as `uv add --dev ruff mypy bandit pytest pre-commit`), and regenerates the rules table in `AGENTS.md`. Agents cannot run it.
+The command never overwrites a file, prints the steps that remain (such as `uv add --dev ruff mypy bandit pytest pre-commit`), and regenerates the scoped-rules table in the rules file. Agents cannot run it.
 
 To support another stack, create `harness/profiles/<name>/` with `profile.toml` (description, requirements, allowlist entries, next steps), a `files/` tree copied into the repository, a `gates.toml` fragment and a `pre-commit.yaml` fragment. The bundled profiles show the format.
 
@@ -408,7 +417,7 @@ Protect the main branch as well:
 
 | Platform | Settings |
 | --- | --- |
-| Azure DevOps | Build validation policy running the pipeline; at least one reviewer other than the author; required reviewers by path for `AGENTS.md`, `CLAUDE.md`, `harness/`, `.claude/`, `.codex/`, `.agents/` and the pipeline file |
+| Azure DevOps | Build validation policy running the pipeline; at least one reviewer other than the author; required reviewers by path for the rules file, `harness/`, the agent-tool folders and the pipeline file |
 | GitHub | Ruleset on `main` requiring the gate check and a pull request review; a CODEOWNERS file covering the same paths |
 
 T2 work with the SQL Server profile needs `HARNESS_SQL_DSN` pointing at a disposable database instance, set as a pipeline secret.
@@ -433,14 +442,14 @@ The harness is part of the project and can be changed like any code, through a r
 
 | To change | Edit |
 | --- | --- |
-| Agent rules | `AGENTS.md`, `harness/rules/*.md` |
+| Agent rules | The rules file, `harness/rules/*.md` |
 | Rule owners and sources | The `owner:` and `source:` of each rule |
 | Policies the rules cite | `harness/README.md` |
 | Subagents and skills | `harness/agents/`, `harness/skills/`, then run `sync_adapters.py` |
 | Gates | `harness/gates.toml` |
 | Protected paths, hard-stop commands, test folders, base branch | `harness/project.toml` |
 | Approved dependencies | `harness/dependency-allowlist.txt` (Python profile) |
-| Codex prompts and forbidden commands | `.codex/rules/harness.rules` |
+| Codex prompts and forbidden commands (Codex projects) | `.codex/rules/harness.rules` |
 
 Rules follow these conventions, which the harness lint checks:
 
@@ -449,7 +458,7 @@ Rules follow these conventions, which the harness lint checks:
 - A source of the form `harness/README.md, <section>` must name a heading in that file.
 - Each rule stated once; other files refer to it by ID.
 - Scoped rule files declare `applies_to` patterns, so the agent loads only what applies.
-- `AGENTS.md` stays under 200 lines.
+- The rules file stays under 200 lines.
 
 After any change, run `python3 harness/scripts/sync_adapters.py` and `python3 harness/scripts/lint_harness.py`, and with the Python profile, `pytest harness/tests`.
 
@@ -482,7 +491,7 @@ An agent with write access to a workspace can, in principle, defeat any check th
 | Symptom | Cause and fix |
 | --- | --- |
 | Codex ignores the hooks or rules | The project or its hooks are not trusted. Start Codex from the repository root, trust the project, and trust the hooks with `/hooks` |
-| Hooks fail with "python3: command not found" | Python is installed under another name. Change the command in `.claude/settings.json` and `.codex/hooks.json`, or reinstall with `--python-cmd` |
+| Hooks fail with "python3: command not found" | Python is installed under another name. Change the command in `.claude/settings.json` (Claude Code) or `.codex/hooks.json` (Codex), or reinstall with `--python-cmd` |
 | A gate fails with "is not installed" | The tool is missing. Install the profile's tools; the gate runner puts `.venv` on the path automatically |
 | The tests gate fails on a new repository | pytest exit code 5 (no tests) passes; any other failure is real |
 | The AC coverage gate fails | A criterion has no tagged test, or a tag names an unknown criterion. The output lists each one |
@@ -496,7 +505,7 @@ An agent with write access to a workspace can, in principle, defeat any check th
 
 | Purpose | Command |
 | --- | --- |
-| Install the harness | `python3 gksk.py init <folder> [--brownfield] [--agents claude,codex]` |
+| Install the harness | `python3 gksk.py init <folder> --agent claude\|codex [--brownfield]` |
 | Run gates for a feature | `python3 harness/scripts/run_gates.py --spec FEAT-012` |
 | Run gates at a tier | `python3 harness/scripts/run_gates.py --tier T1` |
 | Run gates in CI | `python3 harness/scripts/run_gates.py --since origin/main --strict` |
@@ -513,7 +522,7 @@ An agent with write access to a workspace can, in principle, defeat any check th
 
 | Key | Meaning |
 | --- | --- |
-| `project.agents` | Agent tools the repository is set up for |
+| `project.agent` | The agent tool the repository is set up for: `claude` or `codex`. It decides the rules file |
 | `project.profiles` | Stack profiles added |
 | `project.mode` | `greenfield` or `brownfield` |
 | `project.base_branch` | Branch that brownfield scoping and CI compare against |
@@ -521,7 +530,7 @@ An agent with write access to a workspace can, in principle, defeat any check th
 | `protected.paths` | Files agents may not edit |
 | `protected.evidence` | Append-only evidence |
 | `protected.approvals` | Files whose approval status only people set |
-| `hard_stops.dependency_commands` | Commands that need approval in Claude Code |
+| `hard_stops.dependency_commands` | Commands the guard asks about in Claude Code projects (Codex projects use `.codex/rules/`) |
 | `hard_stops.database_clients` | Commands recorded as database access |
 
 ### Identifiers

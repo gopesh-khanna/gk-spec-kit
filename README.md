@@ -1,6 +1,6 @@
 # GK Spec Kit
 
-GK Spec Kit installs a delivery harness into a software repository so that AI coding agents work from approved specifications, inside enforced rules, and leave evidence of every change. It supports Claude Code and Codex CLI in the same repository.
+GK Spec Kit installs a delivery harness into a software repository so that AI coding agents work from approved specifications, inside enforced rules, and leave evidence of every change. It supports Claude Code and Codex CLI; each project is set up for one of them.
 
 Spec-driven toolkits such as [GitHub Spec Kit](https://github.com/github/spec-kit) give agents a structured workflow of specify, plan and implement. GK Spec Kit keeps that workflow and adds the controls a team needs when the code matters:
 
@@ -21,7 +21,7 @@ The harness is stack-neutral when installed. The technology stack is chosen in a
 - Python 3.11 or later, for the installer, gates and hooks. The harness uses the standard library only.
 - Git.
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.19 or later and [pre-commit](https://pre-commit.com).
-- Claude Code, Codex CLI, or both.
+- Claude Code or Codex CLI.
 
 ## Quick start
 
@@ -30,25 +30,25 @@ Clone this repository once, then install the harness into a project.
 New project:
 
 ```
-git clone https://github.com/<owner>/gk-spec-kit.git
-python3 gk-spec-kit/gksk.py init ~/code/orders-service
+git clone https://github.com/gopesh-khanna/gk-spec-kit.git
+python3 gk-spec-kit/gksk.py init ~/code/orders-service --agent claude
 ```
 
 Existing codebase:
 
 ```
-python3 gk-spec-kit/gksk.py init ~/code/legacy-billing --brownfield
+python3 gk-spec-kit/gksk.py init ~/code/legacy-billing --agent codex --brownfield
 ```
 
-The installer asks no questions. It installs for both agent tools unless told otherwise (`--agents claude` or `--agents codex`), never overwrites an existing file, and prints the next steps. Read the [user guide](docs/user-guide.md) before the first feature.
+`--agent` is required: `claude` for Claude Code or `codex` for Codex CLI. The installer writes the harness for that tool only, asks no questions, never overwrites an existing file, and prints the next steps. Read the [user guide](docs/user-guide.md) before the first feature.
 
 ## What gets installed
 
 | Path | Contents |
 | --- | --- |
-| `AGENTS.md`, `CLAUDE.md` | Agent rules: lifecycle, risk tiers, core rules, commands |
+| `CLAUDE.md` (Claude Code) or `AGENTS.md` (Codex) | Agent rules: lifecycle, risk tiers, core rules, commands |
 | `harness/` | Scoped rules, subagents, skills, templates, gate runner, hooks, stack profiles, CI templates, knowledge log, settings, and `harness/README.md` (the project's reference for the harness) |
-| `.claude/`, `.codex/`, `.agents/` | Agent-tool configuration: hooks, permissions, execution policy, and generated copies of the subagents and skills |
+| `.claude/` (Claude Code) or `.codex/` and `.agents/` (Codex) | Agent-tool configuration: hooks, permissions or execution policy, and generated copies of the subagents and skills |
 | `docs/adr/` | ADR-0001, recording the decision to govern delivery with the harness |
 | `specs/`, `evidence/` | Specifications and plans; evidence from gates and sessions |
 | `.pre-commit-config.yaml`, `.gitleaks.toml`, `.gitignore` | Local gates |
@@ -67,23 +67,27 @@ Nothing in the installed harness refers to GK Spec Kit: it belongs to the projec
 | `gksk.py` | Installer |
 | `template/` | The harness as installed into a project |
 | `docs/user-guide.md` | User guide |
+| `docs/live-hook-check.md` | Manual check that a live agent session runs the hooks |
 | `tests/` | Tests for the installer and the installed harness |
 
 ## Development
 
-Run the kit tests:
+Run the kit tests, with pytest from uv or from a throwaway virtual environment:
 
 ```
-python3 -m pip install pytest
-python3 -m pytest tests -q
+uv run --with pytest python -m pytest tests -q
 ```
 
-The harness's own tests run inside an installed project once the Python profile is added (`pytest harness/tests`). Record changes in [CHANGELOG.md](CHANGELOG.md) and raise `HARNESS_VERSION` in `gksk.py` with each release.
+The kit tests install a project for each agent tool and run the harness's own tests inside it. Before a release, also run the [live hook check](docs/live-hook-check.md). Record changes in [CHANGELOG.md](CHANGELOG.md) and raise `HARNESS_VERSION` in `gksk.py` with each release.
 
 ## Verified against
 
 | Tool | Version | What was checked |
 | --- | --- | --- |
 | Codex CLI | 0.167 | Project configuration, execution policy rules, custom agents and skills load (`codex doctor`, `codex execpolicy check`, `codex debug prompt-input`) |
-| Claude Code | Hooks reference as published | Settings and hook formats; hooks tested with simulated input |
-| Python | 3.11, 3.13 | Installer, gates, hooks and tests |
+| Claude Code | Hooks reference as published | Settings and hook formats; hooks tested with simulated input. Live session check pending ([checklist](docs/live-hook-check.md)) |
+| Python | 3.11, 3.13, 3.14 | Installer, gates, hooks and tests |
+
+## Licence
+
+[MIT](LICENSE).

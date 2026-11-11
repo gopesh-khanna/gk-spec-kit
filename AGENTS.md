@@ -15,6 +15,7 @@ GK Spec Kit installs a delivery harness into a software repository so that AI co
 | `docs/live-hook-check.md` | Manual check that a live Claude Code or Codex session runs the hooks; run before each release |
 | `tests/test_kit.py` | Kit tests: installer behaviour and neutrality of the installed harness |
 | `CHANGELOG.md` | Release notes; raise `HARNESS_VERSION` in `gksk.py` with each release |
+| `LICENSE` | MIT. Kit only: the installer copies `template/`, so projects choose their own licence |
 
 ## Design decisions (keep unless deliberately revisited)
 
@@ -60,7 +61,5 @@ When a harness file is fixed inside a test project, copy the fix back into `temp
 
 ## Open items
 
-- 0.4.0 in progress: single-agent installs, skill renames and review fixes have landed; the kit docs, version bump and publishing are still to do.
-- Licence (none yet; MIT or Apache-2.0 are the candidates).
 - Live check of the Claude Code hooks in a real session: follow `docs/live-hook-check.md` and record the result in `CHANGELOG.md`.
-- Possible later: package the installer as a uv tool (`uvx --from git+... gksk init`), an `upgrade` command for installed projects, more stack profiles.
+- Possible later: package the installer as a uv tool (`uvx --from git+... gksk init`), an `upgrade` command for installed projects, a way to switch an installed project to the other agent tool, more stack profiles.

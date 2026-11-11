@@ -23,7 +23,7 @@ import subprocess  # nosec B404 - runs git and the harness's own scripts
 from datetime import date
 from pathlib import Path
 
-HARNESS_VERSION = "0.3.0"
+HARNESS_VERSION = "0.4.0"
 KIT = Path(__file__).resolve().parent
 TEMPLATE = KIT / "template"
 AGENT_TOOLS = ("claude", "codex")

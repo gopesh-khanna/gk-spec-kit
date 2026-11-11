@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0: 2026-11-11
+
+- One agent tool per project. `--agent claude` or `--agent codex` is required; there is no default and no dual install. Claude Code projects get `CLAUDE.md` and `.claude/`; Codex projects get `AGENTS.md`, `.codex/` and `.agents/`. Both rules files render from `template/AGENTS.md`.
+- The installed documentation and configuration describe the chosen tool only. `harness/project.toml` records a single `agent` instead of an `agents` list.
+- Skills renamed: `plan` is now `plan-feature` and `review` is now `launch-review`, because Claude Code's built-in `/plan` and `/review` took precedence over them.
+- The CI templates check the gitleaks archive against a pinned sha256 before extracting it.
+- Kit CI runs the harness's own tests inside a project installed for each agent tool.
+- Added `docs/live-hook-check.md`, a manual check that a live session runs the hooks.
+- Licensed under MIT.
+
 ## 0.3.0: 2026-11-10
 
 - The repository is now the kit: an installer (`gksk.py`), a user guide, and the harness in `template/`. The installed harness does not name the kit.
