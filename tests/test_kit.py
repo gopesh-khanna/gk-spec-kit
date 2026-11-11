@@ -205,3 +205,21 @@ def test_profile_and_ci_after_install(tmp_path: Path) -> None:
     )
     lint = script(project, "lint_harness.py")
     assert lint.returncode == 0 and "no CI pipeline" not in lint.stdout, lint.stdout
+
+
+@pytest.mark.parametrize("agent", ["claude", "codex"])
+def test_installed_harness_passes_its_own_tests(tmp_path: Path, agent: str) -> None:
+    # The harness tests cannot run inside template/: project.toml there still
+    # holds placeholders. Run them where they really live, in an installed project.
+    project = tmp_path / "p"
+    assert init(project, agent=agent).returncode == 0
+    env = {k: v for k, v in os.environ.items() if k != "HARNESS_ROOT"}
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "harness/tests", "-q", "-p", "no:cacheprovider"],
+        cwd=project,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-1000:]

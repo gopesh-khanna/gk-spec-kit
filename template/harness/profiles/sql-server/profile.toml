@@ -1,5 +1,8 @@
 # SQL Server profile: T-SQL lint with sqlfluff and integration tests against a disposable instance.
 description = "Microsoft SQL Server (T-SQL) with sqlfluff and pytest integration tests"
+# The Python profile comes with it on purpose: the T2 integration tests run
+# under pytest, and sqlfluff is a Python tool installed with uv. A SQL-only
+# repository therefore needs the Python toolchain either way.
 requires = ["python"]
 seed_allowlist_from_pyproject = false
 allowlist = ["sqlfluff"]

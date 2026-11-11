@@ -1,4 +1,5 @@
-# Tests for the kit itself. Removed when a template copy is initialised in place.
+# Tests for the kit: the installer, and the harness tests run inside a project
+# installed for each agent tool. Not part of the template; never installed.
 name: Kit tests
 
 on:
