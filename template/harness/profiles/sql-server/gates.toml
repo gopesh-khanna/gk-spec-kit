@@ -1,0 +1,18 @@
+
+# --- SQL Server profile -------------------------------------------------------
+
+[gate.sql-lint]
+name = "Lint (SQL Server)"
+tiers = ["T0", "T1", "T2"]
+requires_glob = "**/*.sql"
+files = ["**/*.sql"]
+default_files = ["."]
+count = '^L:\s*\d+'
+commands = [["sqlfluff", "lint", "{files}"]]
+
+[gate.integration]
+name = "Integration tests (SQL Server)"
+tiers = ["T2"]
+requires_env = "HARNESS_SQL_DSN"
+ok_exit_codes = [0, 5]
+commands = [["pytest", "-m", "integration"]]

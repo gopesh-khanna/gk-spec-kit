@@ -1,0 +1,6 @@
+
+      - id: sqlfluff
+        name: sqlfluff lint (T-SQL)
+        entry: uv run sqlfluff lint
+        language: system
+        types: [sql]

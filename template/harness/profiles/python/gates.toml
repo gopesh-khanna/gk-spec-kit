@@ -1,0 +1,48 @@
+
+# --- Python profile ----------------------------------------------------------
+
+[gate.format]
+name = "Format (Python)"
+tiers = ["T0", "T1", "T2"]
+files = ["**/*.py"]
+default_files = ["."]
+count = '(\d+) files? would be reformatted'
+commands = [["ruff", "format", "--check", "{files}"]]
+
+[gate.lint]
+name = "Lint (Python)"
+tiers = ["T0", "T1", "T2"]
+files = ["**/*.py"]
+default_files = ["."]
+count = 'Found (\d+) error'
+commands = [["ruff", "check", "{files}"]]
+
+[gate.dependencies]
+name = "Dependency allowlist"
+tiers = ["T0", "T1", "T2"]
+record_output = true
+commands = [["{python}", "harness/scripts/check_dependencies.py"]]
+
+[gate.types]
+name = "Type check"
+tiers = ["T1", "T2"]
+files = ["**/*.py"]
+default_files = ["."]
+count = 'Found (\d+) error'
+commands = [["mypy", "--follow-imports=silent", "{files}"]]
+
+[gate.security]
+name = "Static security analysis"
+tiers = ["T1", "T2"]
+files = ["**/*.py"]
+exclude = ["tests/**", "**/test_*.py", "**/*_test.py", "harness/tests/**", "harness/profiles/**"]
+default_files = ["."]
+count = '>> Issue:'
+commands = [["bandit", "-q", "-r", "-x", "./.venv,./tests,./harness/tests,./harness/profiles", "{files}"]]
+
+[gate.tests]
+name = "Unit tests"
+tiers = ["T1", "T2"]
+# 5 means no tests were collected: a new repository passes until it has tests.
+ok_exit_codes = [0, 5]
+commands = [["pytest", "-m", "not integration"]]

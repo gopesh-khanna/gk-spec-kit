@@ -1,0 +1,17 @@
+# Ruff configuration for the format and lint gates (Python profile).
+# Changing this file weakens or strengthens a gate: it is protected (R-CORE-006).
+
+target-version = "py311"
+line-length = 120
+extend-exclude = ["harness/profiles", "harness/templates", "*.new"]
+
+[lint]
+# E/W/F: pycodestyle and pyflakes; I: import order; B: bugbear; UP: pyupgrade;
+# SIM: simplifications; BLE: blind except (R-PY-004); T20: print (R-PY-003).
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "BLE", "T20"]
+
+[lint.per-file-ignores]
+# Harness scripts and hooks are command-line tools that report through stdout.
+"harness/scripts/*.py" = ["T20"]
+"harness/hooks/*.py" = ["T20"]
+"harness/tests/*.py" = ["T20"]

@@ -1,0 +1,18 @@
+# Project-scoped Codex settings for the delivery harness.
+#
+# Codex reads this file, .codex/hooks.json, .codex/rules/ and .codex/agents/
+# only after the project is trusted, and hooks only after they are reviewed in
+# /hooks. Provider, credentials and model belong in ~/.codex/config.toml.
+# Start Codex from the repository root: hook commands use root-relative paths.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+# No network from the sandbox; approve network access case by case.
+network_access = false
+
+[agents]
+# One builder works tasks in sequence by default (R-CORE-013); this leaves room
+# for one subagent (explorer, test-author or reviewer) alongside it.
+max_concurrent_threads_per_session = 2

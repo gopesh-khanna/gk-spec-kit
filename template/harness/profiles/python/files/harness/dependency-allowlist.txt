@@ -1,0 +1,12 @@
+# Approved Python packages, one per line (PEP 503 normalised names).
+# Adding a line is a hard stop (R-CORE-007): the human approves it, and an ADR records it when it is a significant dependency.
+# Version constraints live in pyproject.toml; this file controls which packages may appear at all.
+
+# Runtime
+
+# Development and gates
+bandit
+mypy
+pre-commit
+pytest
+ruff

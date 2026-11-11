@@ -1,0 +1,9 @@
+# gitleaks configuration: the default rule set, minus the local virtual environment.
+# Evidence and specs are scanned like everything else (R-DATA-004).
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local tool environments"
+paths = ['''(^|/)\.venv/''', '''(^|/)node_modules/''', '''(^|/)\.(mypy|ruff|pytest)_cache/''']

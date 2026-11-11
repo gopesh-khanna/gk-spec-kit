@@ -1,0 +1,9 @@
+# SQL Server profile: T-SQL lint with sqlfluff and integration tests against a disposable instance.
+description = "Microsoft SQL Server (T-SQL) with sqlfluff and pytest integration tests"
+requires = ["python"]
+seed_allowlist_from_pyproject = false
+allowlist = ["sqlfluff"]
+next_steps = [
+    "Install the SQL linter: uv add --dev sqlfluff",
+    "For T2 work, set HARNESS_SQL_DSN to a disposable SQL Server instance (locally and as a CI secret)",
+]

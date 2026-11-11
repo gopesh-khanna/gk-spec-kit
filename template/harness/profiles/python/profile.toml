@@ -1,0 +1,12 @@
+# Python profile: ruff, mypy, bandit and pytest gates, with uv for dependencies.
+description = "Python 3.11+ with uv, ruff, mypy, bandit and pytest"
+requires = []
+# Add the packages an existing pyproject.toml declares to the allowlist when the
+# repository is in brownfield mode: they were approved before adoption.
+seed_allowlist_from_pyproject = true
+allowlist = []
+next_steps = [
+    "If the project has no pyproject.toml yet: uv init --bare",
+    "Install the gate tools: uv add --dev ruff mypy bandit pytest pre-commit",
+    "Install the git hooks: uv run pre-commit install",
+]

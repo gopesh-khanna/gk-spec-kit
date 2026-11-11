@@ -1,0 +1,33 @@
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --force-exclude
+        language: system
+        types: [python]
+
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix --force-exclude
+        language: system
+        types: [python]
+
+      - id: mypy
+        name: mypy
+        entry: uv run mypy --follow-imports=silent
+        language: system
+        types: [python]
+        exclude: ^harness/profiles/
+
+      - id: bandit
+        name: bandit
+        entry: uv run bandit -q
+        language: system
+        types: [python]
+        exclude: ^(tests/|harness/tests/|harness/profiles/)
+
+      - id: dependency-allowlist
+        name: dependency allowlist
+        entry: python3 harness/scripts/check_dependencies.py
+        language: system
+        files: ^(pyproject\.toml|harness/dependency-allowlist\.txt)$
+        pass_filenames: false

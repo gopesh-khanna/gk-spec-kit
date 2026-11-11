@@ -1,0 +1,47 @@
+# Deterministic gates run by harness/scripts/run_gates.py.
+#
+# Each gate lists the tiers it applies to and one or more commands, run from
+# the repository root. A gate passes when every command exits 0. Stack profiles
+# append their gates to this file at init.
+#
+# Placeholders:
+#   {python}     the interpreter running run_gates.py
+#   {spec_args}  "--spec FEAT-012 ..." when specs are known, otherwise nothing
+#   {files}      default_files; in brownfield mode, the changed files that
+#                match 'files' (the gate is skipped when none changed)
+#
+# Optional keys:
+#   files          glob patterns for brownfield scoping, e.g. ["**/*.py"]
+#   exclude        glob patterns removed from that selection
+#   default_files  what {files} becomes outside brownfield scoping
+#   requires_glob  skip the gate when no file matches (e.g. no SQL yet)
+#   requires_env   skip the gate when this variable is unset; --strict
+#                  (used in CI) turns that skip into a failure
+#   ok_exit_codes  exit codes that count as a pass (default [0])
+#   count          regex for the findings count in a baseline: the last
+#                  captured number, or the number of matching lines
+#   record_output  store the gate's output in the evidence file (default
+#                  false). Only for gates whose output never echoes source
+#                  code or data: tool output can repeat a secret or a
+#                  customer value from the code it checks (R-DATA-001,
+#                  R-DATA-004). Output always appears on the terminal.
+#
+# Changing this file is a harness change (R-CORE-006).
+
+[gate.secrets]
+name = "Secret scan"
+tiers = ["T0", "T1", "T2"]
+count = 'leaks found: (\d+)'
+commands = [["gitleaks", "dir", ".", "--redact", "--no-banner", "--config", ".gitleaks.toml"]]
+
+[gate.harness]
+name = "Harness lint"
+tiers = ["T0", "T1", "T2"]
+record_output = true
+commands = [["{python}", "harness/scripts/lint_harness.py"]]
+
+[gate.ac-coverage]
+name = "Acceptance-criteria coverage"
+tiers = ["T1", "T2"]
+record_output = true
+commands = [["{python}", "harness/scripts/check_ac_coverage.py", "{spec_args}"]]

@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.3.0: 2026-11-10
+
+- The repository is now the kit: an installer (`gksk.py`), a user guide, and the harness in `template/`. The installed harness does not name the kit.
+- The installer asks no questions: both agent tools by default, `--brownfield` for existing code, nothing overwritten.
+- The harness starts stack-neutral. The stack is chosen in an ADR and its profile added with `harness/scripts/add.py` (R-CORE-015). Profiles use standalone tool configuration (`ruff.toml`, `mypy.ini`, `pytest.ini`, `.sqlfluff`) and never touch `pyproject.toml`.
+- CI is no longer installed. R-CORE-014 requires a pipeline that runs the gates in strict mode; `harness/ci/` holds templates, and the harness lint checks pipelines for the gate step.
+- Skills renamed: `specify`, `plan`, `verify`, `review`, `log-correction`, `record-decision`.
+- Rule owners default to `maintainers`; rule sources cite sections of the project's `harness/README.md`, and the harness lint checks that each section exists.
+- The guard blocks agents from running `add.py`; the Codex execution policy forbids it.
+
+## 0.2.0: 2026-11-10
+
+- Guard hook, session event log, clarifications table, brownfield mode with changed-file scoping and baseline, CI mode for gates.
+
+## 0.1.0: 2026-11-09
+
+- Harness core: agent rules, scoped rules, subagents, skills, templates, gate runner, acceptance-criteria coverage, dependency allowlist, harness lint, scaffolding script.

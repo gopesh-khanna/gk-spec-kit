@@ -1,0 +1,23 @@
+# Pre-commit hooks for the delivery harness.
+#
+# Every hook is local: nothing is fetched from GitHub at commit time. gitleaks
+# is the one external binary and must be on PATH. Stack profiles add their
+# hooks below the core ones.
+#
+# Install once per clone:  pre-commit install   (or: uv run pre-commit install)
+
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml
+        language: system
+        pass_filenames: false
+
+      - id: harness-lint
+        name: harness lint
+        entry: python3 harness/scripts/lint_harness.py
+        language: system
+        files: ^(AGENTS\.md|CLAUDE\.md|docs/|harness/|\.claude/|\.codex/|\.agents/)
+        pass_filenames: false

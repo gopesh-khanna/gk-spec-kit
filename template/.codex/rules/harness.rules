@@ -1,0 +1,56 @@
+# Harness execution policy for Codex (Starlark). When several rules match,
+# the most restrictive wins: forbidden > prompt > allow.
+# Check a command with:  codex execpolicy check --rules .codex/rules/harness.rules -- uv add requests
+
+# R-CORE-007: dependency changes need the human's approval.
+prefix_rule(
+    pattern = ["uv", ["add", "remove"]],
+    decision = "prompt",
+    justification = "R-CORE-007: dependency changes need the human's approval",
+)
+prefix_rule(
+    pattern = ["uv", "pip", ["install", "uninstall"]],
+    decision = "prompt",
+    justification = "R-CORE-007: dependency changes need the human's approval",
+)
+prefix_rule(
+    pattern = [["pip", "pip3"], ["install", "uninstall"]],
+    decision = "prompt",
+    justification = "R-CORE-007: dependency changes need the human's approval",
+)
+prefix_rule(
+    pattern = ["poetry", ["add", "remove"]],
+    decision = "prompt",
+    justification = "R-CORE-007: dependency changes need the human's approval",
+)
+prefix_rule(
+    pattern = ["npm", ["install", "i", "uninstall"]],
+    decision = "prompt",
+    justification = "R-CORE-007: dependency changes need the human's approval",
+)
+prefix_rule(
+    pattern = [["yarn", "pnpm"], "add"],
+    decision = "prompt",
+    justification = "R-CORE-007: dependency changes need the human's approval",
+)
+
+# R-CORE-012: database clients reach environments; the human confirms each use.
+prefix_rule(
+    pattern = [["sqlcmd", "bcp", "osql", "psql", "mysql"]],
+    decision = "prompt",
+    justification = "R-CORE-012: confirm the target is the local or an approved masked environment",
+)
+
+# R-CORE-006: never bypass hooks or rewrite shared history.
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f"]],
+    decision = "forbidden",
+    justification = "R-CORE-006: force-push rewrites shared history",
+)
+
+# R-CORE-006 and R-CORE-015: stack profiles change the harness and are added by the human.
+prefix_rule(
+    pattern = [["python3", "python"], "harness/scripts/add.py"],
+    decision = "forbidden",
+    justification = "R-CORE-006: ask the human to add the stack profile",
+)

@@ -1,0 +1,46 @@
+# Delivery gates for Azure Pipelines.
+#
+# Azure Repos ignores the 'pr' trigger below: add this pipeline as a build
+# validation policy on the main branch instead. Also add a branch policy that
+# requires your approval for changes to AGENTS.md, CLAUDE.md, harness/, .claude/,
+# .codex/, .agents/ and this file, and at least one reviewer other than the author.
+
+trigger: none
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  GITLEAKS_VERSION: "8.30.1"
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.11"
+
+  - script: |
+      if [ -f pyproject.toml ]; then
+        python -m pip install --upgrade uv
+        uv sync --locked || uv sync
+      fi
+    displayName: Install project tools
+
+  - script: |
+      # Replace with the organisation's approved source if direct downloads are blocked.
+      curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar xz gitleaks
+      sudo mv gitleaks /usr/local/bin/
+    displayName: Install gitleaks
+
+  - script: |
+      TARGET="${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+      python3 harness/scripts/run_gates.py --since "origin/${TARGET:-main}" --strict
+    displayName: Delivery gates
+    env:
+      # Secret pipeline variable; needed for T2 work with the SQL Server profile.
+      HARNESS_SQL_DSN: $(HARNESS_SQL_DSN)

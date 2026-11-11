@@ -1,0 +1,52 @@
+# Harness settings for this repository. Changing this file is a
+# harness change (R-CORE-006).
+
+[project]
+name = "__project_name__"
+harness_version = "__harness_version__"
+# Agent tools this repository is set up for: "claude", "codex".
+agents = __agents__
+# Stack profiles added with harness/scripts/add.py (R-CORE-015).
+profiles = []
+# "greenfield": gates check the whole codebase.
+# "brownfield": file-level gates check only files changed against base_branch.
+mode = "__mode__"
+base_branch = "main"
+# Directories scanned for acceptance-criterion tags.
+test_dirs = ["tests"]
+
+[protected]
+# Files the agent must not edit (R-CORE-006). Glob patterns relative to the root.
+paths = [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "harness/**",
+    ".claude/**",
+    ".codex/**",
+    ".agents/**",
+    ".github/workflows/**",
+    "azure-pipelines.yml",
+    ".pre-commit-config.yaml",
+    ".gitleaks.toml",
+    # Gate tool configuration: changing it can weaken a gate.
+    "ruff.toml",
+    "mypy.ini",
+    "pytest.ini",
+    ".sqlfluff",
+]
+# Append-only evidence (R-CORE-011): existing files may not be changed.
+evidence = ["specs/*/evidence/**", "evidence/**"]
+# Files whose approval status only the human sets (R-CORE-003).
+approvals = ["specs/*/spec.md", "specs/*/plan.md", "docs/adr/*.md"]
+
+[hard_stops]
+# Shell commands that need the human's approval first (R-CORE-007).
+# Claude Code asks through the guard hook; Codex prompts through .codex/rules.
+dependency_commands = [
+    "uv add", "uv remove", "uv pip install",
+    "pip install", "pip uninstall", "pip3 install",
+    "poetry add", "poetry remove",
+    "npm install", "npm i ", "npm uninstall", "yarn add", "pnpm add",
+]
+# Database clients: recorded in the session log (R-CORE-012).
+database_clients = ["sqlcmd", "bcp", "osql", "psql", "mysql", "Invoke-Sqlcmd"]
